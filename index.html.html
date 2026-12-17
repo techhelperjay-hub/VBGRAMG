@@ -195,6 +195,7 @@
       <input type="text" id="collectorName" placeholder="നിങ്ങളുടെ പേര് (ഒരിക്കൽ നൽകിയാൽ മതി)" class="flex-1 px-3 py-2 rounded-xl border border-gray-300 text-sm outline-none focus:border-civic-600" />
     </div>
 
+    <div id="pendingBar" hidden class="mb-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold px-4 py-3"></div>
     <section id="tab-home" class="tab-panel space-y-4">
       <div class="stat-strip">
         <div><i class="fa-solid fa-clipboard-check"></i><b id="homeTotal">0</b><small>ആകെ എൻട്രികൾ</small></div>
@@ -510,7 +511,7 @@
           <h2 id="loginTitle" class="text-base font-bold text-civic-900 mt-2"></h2>
           <p id="loginHint" class="text-xs text-gray-600 mt-1"></p>
         </div>
-        <input type="text" id="loginUser" required placeholder="Username" autocapitalize="none" autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-civic-600" />
+        <input type="email" id="loginUser" required placeholder="Email" autocapitalize="none" autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-civic-600" />
         <input type="password" id="loginPass" required placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-civic-600" />
         <input type="password" id="loginNew" placeholder="പുതിയ Password" autocomplete="new-password" class="hidden w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-civic-600" />
         <input type="password" id="loginConfirm" placeholder="Password ഒന്നുകൂടി" autocomplete="new-password" class="hidden w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-civic-600" />
@@ -614,11 +615,6 @@
           </button>
           <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importBackup(this)" />
         </div>
-        <button onclick="openClearModal()"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-700 hover:bg-red-50 text-xs sm:text-sm font-semibold transition">
-          <i class="fa-solid fa-trash-can"></i>
-          <span>എല്ലാ ഡാറ്റയും മായ്ക്കുക</span>
-        </button>
       </div>
 
       <!-- Individual Benefits Table -->
@@ -685,7 +681,7 @@
 
   <!-- Footer -->
   <footer class="mt-auto px-6 pt-2 pb-28 text-center text-[11px] text-gray-500">
-    കാവനൂർ ഗ്രാമപഞ്ചായത്ത് &bull; VGPP / VB-G-RAM-G ഡാറ്റാ കളക്ഷൻ പോർട്ടൽ &bull; ഡാറ്റ നിങ്ങളുടെ ബ്രൗസറിൽ (localStorage) സുരക്ഷിതമായി സേവ് ചെയ്യപ്പെടും.
+    കാവനൂർ ഗ്രാമപഞ്ചായത്ത് &bull; VGPP / VB-G-RAM-G ഡാറ്റാ കളക്ഷൻ പോർട്ടൽ &bull; Internet ഇല്ലെങ്കിൽ ഫോണിൽ സേവ് ആകും, net വരുമ്പോൾ തനിയെ അയക്കും.
   </footer>
 
   <!-- Toast Notification -->
@@ -880,10 +876,20 @@
 
       // Initial render
       renderTables();
+      sync();
+      window.addEventListener('online', sync);
+      setInterval(sync, 60000);
     });
 
     // ==================== STORAGE HELPERS ====================
-    function getData(key) {
+    const SB_URL = 'https://loajmugpdiqqmfymifod.supabase.co';
+    const SB_KEY = 'sb_publishable_Q501LFkdVbioFbmZHFXW6w_z4GI_2Xy'; // publishable key: safe in a public page, access is enforced by RLS
+    const KIND = { [LS_IND_KEY]: 'individual', [LS_PUB_KEY]: 'public' };
+    const LS_COUNTS_KEY = 'kavanur_vgpp_counts_v1';
+    let session = null;
+    let cache = { [LS_IND_KEY]: [], [LS_PUB_KEY]: [] };
+
+    function localGet(key) {
       try {
         const rows = JSON.parse(localStorage.getItem(key)) || [];
         rows.forEach(r => {
@@ -897,6 +903,10 @@
       }
     }
 
+    function getData(key) {
+      return unlocked ? localGet(key).concat(cache[key]) : localGet(key);
+    }
+
     function setData(key, arr) {
       try {
         localStorage.setItem(key, JSON.stringify(arr));
@@ -905,6 +915,73 @@
         showToast('സേവ് ആയില്ല! ഫോറം മായ്ച്ചിട്ടില്ല. സ്റ്റോറേജ് പരിശോധിക്കുക.', true);
         return false;
       }
+    }
+
+    async function api(path, opts = {}, retried = false) {
+      const res = await fetch(SB_URL + path, { ...opts, headers: {
+        apikey: SB_KEY, 'Content-Type': 'application/json',
+        ...(opts.auth && session ? { Authorization: 'Bearer ' + session.access_token } : {}),
+        ...(opts.headers || {}) } });
+      if (res.status === 401 && opts.auth && session && !retried) {
+        const r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST',
+          headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: session.refresh_token }) });
+        if (r.ok) { session = await r.json(); return api(path, opts, true); }
+      }
+      return res;
+    }
+
+    let syncing = false, syncAgain = false;
+    async function sync() {
+      if (syncing) { syncAgain = true; return; }
+      syncing = true;
+      let rejected = 0;
+      try {
+        for (const key of [LS_IND_KEY, LS_PUB_KEY]) {
+          let rows = localGet(key);
+          if (rows.some(r => !r.uid)) {
+            rows.forEach(r => { if (!r.uid) r.uid = crypto.randomUUID(); });
+            if (!setData(key, rows)) continue;
+          }
+          for (const row of rows) {
+            const { uid, ...data } = row;
+            const res = await api('/rest/v1/kavanur_vgpp_entries', { method: 'POST',
+              headers: { Prefer: 'return=minimal' },
+              body: JSON.stringify({ uid, kind: KIND[key], ward: row.ward, data }) });
+            let ok = res.ok;
+            if (res.status === 409) ok = (await res.json().catch(() => ({}))).code === '23505'; // already uploaded
+            if (ok) setData(key, localGet(key).filter(r => r.uid !== uid));
+            else rejected++;
+          }
+        }
+        const c = await api('/rest/v1/kavanur_vgpp_counts?select=ward,total');
+        if (c.ok) localStorage.setItem(LS_COUNTS_KEY, JSON.stringify(await c.json()));
+        if (unlocked) await loadServer();
+      } catch (e) { /* offline: entries stay on the phone and retry later */ }
+      syncing = false;
+      renderTables();
+      if (rejected) showToast(rejected + ' എൻട്രി server സ്വീകരിച്ചില്ല. അവ ഫോണിൽ തന്നെയുണ്ട്.', true);
+      if (syncAgain) { syncAgain = false; sync(); }
+    }
+
+    async function loadServer() {
+      const rows = [];
+      for (let from = 0; ; from += 1000) {
+        const res = await api('/rest/v1/kavanur_vgpp_entries?select=uid,kind,ward,data&order=created_at.desc,uid.asc',
+          { auth: true, headers: { Range: from + '-' + (from + 999) } });
+        if (!res.ok) throw new Error('load ' + res.status);
+        const page = await res.json();
+        rows.push(...page);
+        if (page.length < 1000) break;
+      }
+      const next = { [LS_IND_KEY]: [], [LS_PUB_KEY]: [] };
+      rows.forEach(x => {
+        const r = { ...x.data, ward: x.ward, uid: x.uid };
+        if (!Number.isSafeInteger(r.id)) return; // id is used in the table buttons
+        if (x.kind === 'individual') r.benefits = Array.isArray(r.benefits) ? r.benefits.map(String) : [];
+        next[x.kind === 'individual' ? LS_IND_KEY : LS_PUB_KEY].push(r);
+      });
+      if (unlocked) cache = next;
     }
 
     function newId() {
@@ -961,14 +1038,18 @@
 
     function renderDashboards(ind, pub) {
       const all = ind.concat(pub);
-      const wards = WARDS.map(w => [w, all.filter(r => r.ward === w).length]);
+      let counts = [];
+      try { counts = JSON.parse(localStorage.getItem(LS_COUNTS_KEY)) || []; } catch (e) {}
+      const pending = localGet(LS_IND_KEY).concat(localGet(LS_PUB_KEY));
+      const wards = WARDS.map(w => [w, (Number((counts.find(c => c.ward === w) || {}).total) || 0) + pending.filter(r => r.ward === w).length]);
+      const grand = wards.reduce((t, w) => t + w[1], 0);
       const tile = (label, v) => `<div class="rounded-2xl bg-civic-50 border border-emerald-100 p-3 text-center"><div class="text-2xl font-bold text-civic-900">${v}</div><div class="text-[11px] text-gray-600 mt-0.5">${label}</div></div>`;
       const covered = wards.filter(w => w[1]).length;
-      document.getElementById('homeTotal').textContent = all.length;
+      document.getElementById('homeTotal').textContent = grand;
       document.getElementById('homeWards').textContent = covered;
       document.getElementById('homeLeft').textContent = WARDS.length - covered;
       document.getElementById('publicDashBody').innerHTML =
-        `<div class="grid grid-cols-2 gap-2.5 mb-3">${tile('ആകെ എൻട്രികൾ', all.length)}${tile('എൻട്രി വന്ന വാർഡുകൾ', wards.filter(w => w[1]).length + ' / ' + WARDS.length)}</div>` + bars(wards, '#059669');
+        `<div class="grid grid-cols-2 gap-2.5 mb-3">${tile('ആകെ എൻട്രികൾ', grand)}${tile('എൻട്രി വന്ന വാർഡുകൾ', wards.filter(w => w[1]).length + ' / ' + WARDS.length)}</div>` + bars(wards, '#059669');
 
       const box = document.getElementById('adminDashBody');
       if (!unlocked) { box.innerHTML = ''; return; }
@@ -994,48 +1075,46 @@
         card('ഡാറ്റ ശേഖരിച്ച ആളുകൾ', bars(count(all.map(r => r.collector)), '#b45309'));
     }
 
-    function saveEntry(key, entry) {
-      const data = getData(key);
-      const i = data.findIndex(r => r.id === editing[key]);
-      if (editing[key] !== null && i >= 0) {
-        data[i] = { ...data[i], ...entry, id: data[i].id, timestamp: data[i].timestamp, collector: data[i].collector || entry.collector };
-      } else {
-        data.unshift(entry);
+    async function saveEntry(key, entry) {
+      const id = editing[key];
+      const old = id !== null && getData(key).find(r => r.id === id);
+      if (!old) {
+        const rows = localGet(key);
+        rows.unshift({ ...entry, uid: crypto.randomUUID() });
+        return setData(key, rows);
       }
-      return setData(key, data);
+      const merged = { ...old, ...entry, id: old.id, uid: old.uid, timestamp: old.timestamp, collector: old.collector || entry.collector };
+      if (localGet(key).some(r => r.id === id)) return setData(key, localGet(key).map(r => r.id === id ? merged : r));
+      const { uid, ...data } = merged;
+      try {
+        const res = await api('/rest/v1/kavanur_vgpp_entries?uid=eq.' + encodeURIComponent(uid), { method: 'PATCH', auth: true,
+          headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ward: merged.ward, data }) });
+        if (!res.ok || !(await res.json()).length) throw new Error();
+      } catch (e) {
+        showToast('മാറ്റം സേവ് ആയില്ല. Internet-ഉം login-ഉം പരിശോധിക്കുക.', true);
+        return false;
+      }
+      cache[key] = cache[key].map(r => r.uid === uid ? merged : r);
+      return true;
     }
 
-    // ==================== LOGIN ====================
-    const LS_AUTH_KEY = 'kavanur_vgpp_auth_v1';
+    // ==================== LOGIN (Supabase Auth) ====================
     let unlocked = false;
     let loginMode = 'login';
 
-    function getAuth() {
-      try { return JSON.parse(localStorage.getItem(LS_AUTH_KEY)); } catch (e) { return null; }
-    }
-
-    async function hashPass(pass, salt) {
-      const enc = new TextEncoder();
-      const k = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
-      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 150000 }, k, 256);
-      return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
-    }
-
     function showLogin(mode) {
-      loginMode = getAuth() ? mode : 'setup';
-      const t = {
-        login:  ['Admin Login', 'ശേഖരിച്ച ഡാറ്റ കാണാൻ login ചെയ്യുക', 'Login'],
-        setup:  ['Admin Login ഉണ്ടാക്കുക', 'ആദ്യ തവണയാണ്. Username-ഉം password-ഉം (6+ അക്ഷരം) സെറ്റ് ചെയ്യുക. മറക്കരുത്.', 'സെറ്റ് ചെയ്യുക'],
-        change: ['Password മാറ്റുക', 'നിലവിലെ password-ഉം പുതിയതും നൽകുക', 'മാറ്റുക']
-      }[loginMode];
+      loginMode = mode;
+      const t = mode === 'change'
+        ? ['Password മാറ്റുക', 'നിലവിലെ password-ഉം പുതിയതും നൽകുക', 'മാറ്റുക']
+        : ['Admin Login', 'ശേഖരിച്ച ഡാറ്റ കാണാൻ login ചെയ്യുക', 'Login'];
       document.getElementById('loginTitle').textContent = t[0];
       document.getElementById('loginHint').textContent = t[1];
       document.getElementById('loginBtn').textContent = t[2];
       document.getElementById('loginForm').reset();
       document.getElementById('loginError').textContent = '';
-      document.getElementById('loginNew').classList.toggle('hidden', loginMode !== 'change');
-      document.getElementById('loginConfirm').classList.toggle('hidden', loginMode === 'login');
-      document.getElementById('loginPass').placeholder = loginMode === 'change' ? 'നിലവിലെ Password' : 'Password';
+      document.getElementById('loginNew').classList.toggle('hidden', mode !== 'change');
+      document.getElementById('loginConfirm').classList.toggle('hidden', mode !== 'change');
+      document.getElementById('loginPass').placeholder = mode === 'change' ? 'നിലവിലെ Password' : 'Password';
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('tab-login').classList.remove('hidden');
     }
@@ -1044,29 +1123,44 @@
       e.preventDefault();
       const v = id => document.getElementById(id).value;
       const fail = m => { document.getElementById('loginError').textContent = m; };
-      const user = v('loginUser').trim();
-      const auth = getAuth();
-      try {
-        if (loginMode !== 'setup') {
-          if (user !== auth.user || await hashPass(v('loginPass'), auth.salt) !== auth.hash) return fail('Username അല്ലെങ്കിൽ password തെറ്റാണ്.');
-        }
-        if (loginMode !== 'login') {
-          const np = loginMode === 'change' ? v('loginNew') : v('loginPass');
-          if (!user || np.length < 6) return fail('Password കുറഞ്ഞത് 6 അക്ഷരം വേണം.');
-          if (np !== v('loginConfirm')) return fail('രണ്ട് password-ഉം ഒരുപോലെയല്ല.');
-          const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16)).join('');
-          localStorage.setItem(LS_AUTH_KEY, JSON.stringify({ user, salt, hash: await hashPass(np, salt) }));
-        }
-      } catch (err) {
-        return fail('ഈ ബ്രൗസറിൽ login പ്രവർത്തിക്കുന്നില്ല. Chrome-ൽ തുറന്ന് നോക്കുക.');
+      const btn = document.getElementById('loginBtn');
+      if (btn.disabled) return;
+      if (loginMode === 'change') {
+        if (v('loginNew').length < 8) return fail('പുതിയ password കുറഞ്ഞത് 8 അക്ഷരം വേണം.');
+        if (v('loginNew') !== v('loginConfirm')) return fail('രണ്ട് password-ഉം ഒരുപോലെയല്ല.');
       }
-      unlocked = true;
-      document.getElementById('loginForm').reset();
-      switchTab('admindash');
+      btn.disabled = true;
+      fail('');
+      try {
+        const res = await api('/auth/v1/token?grant_type=password', { method: 'POST',
+          body: JSON.stringify({ email: v('loginUser').trim(), password: v('loginPass') }) });
+        if (!res.ok) return fail('Email അല്ലെങ്കിൽ password തെറ്റാണ്.');
+        session = await res.json();
+        const adm = await api('/rest/v1/kavanur_vgpp_admins?select=user_id', { auth: true });
+        if (!adm.ok || !(await adm.json()).length) { session = null; return fail('ഈ account-ന് admin access ഇല്ല.'); }
+        if (loginMode === 'change') {
+          const up = await api('/auth/v1/user', { method: 'PUT', auth: true, body: JSON.stringify({ password: v('loginNew') }) });
+          if (!up.ok) return fail('Password മാറ്റാനായില്ല. കുറച്ചുകൂടി ശക്തമായത് നൽകുക.');
+          showToast('Password മാറ്റി.');
+        }
+        unlocked = true;
+        await loadServer();
+        document.getElementById('loginForm').reset();
+        switchTab('admindash');
+        sync();
+      } catch (err) {
+        unlocked = false; session = null;
+        fail('Server-ൽ എത്താനായില്ല. Internet പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.');
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function logout() {
+      if (session) api('/auth/v1/logout?scope=local', { method: 'POST', auth: true }).catch(() => {});
       unlocked = false;
+      session = null;
+      cache = { [LS_IND_KEY]: [], [LS_PUB_KEY]: [] };
       editing[LS_IND_KEY] = editing[LS_PUB_KEY] = null;
       document.getElementById('individualForm').reset();
       document.getElementById('publicForm').reset();
@@ -1185,7 +1279,7 @@
     }
 
     // ==================== FORM SUBMISSIONS ====================
-    function handleIndividualSubmit(e) {
+    async function handleIndividualSubmit(e) {
       e.preventDefault();
       const benefits = Array.from(document.querySelectorAll('input[name="indBenefits"]:checked')).map(cb => cb.value);
       if (benefits.length === 0) {
@@ -1226,15 +1320,21 @@
         remarks: document.getElementById('indRemarks').value.trim()
       };
 
-      if (!saveEntry(LS_IND_KEY, entry)) return;
+      const form = e.target, btn = form.querySelector('[type=submit]');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const saved = await saveEntry(LS_IND_KEY, entry);
+      btn.disabled = false;
+      if (!saved) return;
+      sync();
 
-      e.target.reset();
+      form.reset();
       resetIndividualExtras();
       renderTables();
       showToast('വ്യക്തിഗത അപേക്ഷ വിജയകരമായി സേവ് ചെയ്തു!');
     }
 
-    function handlePublicSubmit(e) {
+    async function handlePublicSubmit(e) {
       e.preventDefault();
       if (formInvalid(LS_PUB_KEY, 'pub')) return;
       if (!validLocation(document.getElementById('pubLocation').value.trim())) {
@@ -1255,9 +1355,15 @@
         remarks: document.getElementById('pubRemarks').value.trim()
       };
 
-      if (!saveEntry(LS_PUB_KEY, entry)) return;
+      const form = e.target, btn = form.querySelector('[type=submit]');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const saved = await saveEntry(LS_PUB_KEY, entry);
+      btn.disabled = false;
+      if (!saved) return;
+      sync();
 
-      e.target.reset();
+      form.reset();
       resetPublicExtras();
       renderTables();
       showToast('പൊതു പ്രവൃത്തി വിജയകരമായി സേവ് ചെയ്തു!');
@@ -1303,6 +1409,10 @@
       }).join('');
 
       renderDashboards(indAll, pubAll);
+      const waiting = localGet(LS_IND_KEY).length + localGet(LS_PUB_KEY).length;
+      const bar = document.getElementById('pendingBar');
+      bar.hidden = !waiting;
+      bar.textContent = `⏳ ${waiting} എൻട്രി ഈ ഫോണിലുണ്ട്, അയക്കാൻ ബാക്കി. Internet വരുമ്പോൾ തനിയെ പോകും.`;
       document.getElementById('lockIcon').className = 'fa-solid ' + (unlocked ? 'fa-lock-open' : 'fa-lock');
       if (!unlocked) {
         ['individualTableBody', 'publicTableBody', 'wardSummaryBody'].forEach(id => document.getElementById(id).innerHTML = '');
@@ -1404,12 +1514,25 @@
       document.getElementById('deleteModal').classList.replace('flex', 'hidden');
     }
 
-    function confirmDelete() {
+    async function confirmDelete() {
       const { key, id } = pendingDelete;
       closeDeleteModal();
-      if (!setData(key, getData(key).filter(item => item.id !== id))) return;
+      const row = getData(key).find(r => r.id === id);
+      if (!row) return;
+      if (localGet(key).some(r => r.id === id)) {
+        if (!setData(key, localGet(key).filter(r => r.id !== id))) return;
+      } else {
+        try {
+          const res = await api('/rest/v1/kavanur_vgpp_entries?uid=eq.' + encodeURIComponent(row.uid), { method: 'DELETE', auth: true, headers: { Prefer: 'return=representation' } });
+          if (!res.ok || !(await res.json()).length) throw new Error();
+        } catch (e) {
+          return showToast('മായ്ക്കാനായില്ല. Internet-ഉം login-ഉം പരിശോധിക്കുക.', true);
+        }
+        cache[key] = cache[key].filter(r => r.uid !== row.uid);
+      }
       if (editing[key] === id) editing[key] = null;
       renderTables();
+      sync();
       showToast('എൻട്രി നീക്കം ചെയ്തു.');
     }
 
@@ -1475,7 +1598,7 @@
         if (!Array.isArray(p.individual) || !Array.isArray(p.public)) throw new Error('format');
         let added = 0;
         const merge = (key, rows) => {
-          const cur = getData(key), ids = new Set(cur.map(r => r.id));
+          const cur = localGet(key), ids = new Set(getData(key).map(r => r.id));
           rows.forEach(r => {
             if (!r || !Number.isSafeInteger(r.id) || ids.has(r.id)) return;
             if (key === LS_IND_KEY) r.benefits = Array.isArray(r.benefits) ? r.benefits.map(String) : [];
@@ -1485,6 +1608,7 @@
         };
         if (!merge(LS_IND_KEY, p.individual) || !merge(LS_PUB_KEY, p.public)) return;
         renderTables();
+        sync();
         showToast(`${added} പുതിയ എൻട്രികൾ ചേർത്തു.`);
       } catch (e) {
         showToast('ഈ ഫയൽ ശരിയായ ബാക്കപ്പ് ഫയൽ അല്ല.', true);

@@ -161,6 +161,14 @@
     .tab-btn.active { border-radius:1.5rem; }
   </style>
   <style>
+    .site-footer { padding:.5rem 1rem 7.5rem; }
+    .footer-card { max-width:40rem; margin:0 auto; text-align:center; font-size:.7rem; line-height:1.7; color:#4b5563; background:rgba(255,255,255,.85); border:1px solid #d1fae5; border-radius:1.5rem; padding:1rem 1.1rem; }
+    .footer-title { font-weight:700; color:#065f46; font-size:.85rem; }
+    .footer-note { margin-top:.2rem; color:#6b7280; }
+    .footer-card hr { border:0; border-top:1px dashed #bbf7d0; margin:.7rem 2rem; }
+    .footer-credit b { color:#065f46; }
+    .footer-copy { margin-top:.4rem; font-size:.65rem; color:#9ca3af; }
+    html.on-netlify .site-footer { padding-bottom:11rem; }
     .gps-hint { display:block; width:100%; padding:.55rem .75rem; border-radius:.8rem; background:#fef3c7; border:1.5px solid #f59e0b; color:#92400e; font-weight:700; font-size:.8rem; line-height:1.5; animation:hintPulse 2s ease-in-out infinite; }
     @keyframes hintPulse { 0%,100% { box-shadow:0 0 0 0 rgba(245,158,11,.45); } 50% { box-shadow:0 0 0 6px rgba(245,158,11,0); } }
     .today-chip { text-align:center; font-size:.72rem; color:#065f46; background:#ecfdf5; border:1px solid #bbf7d0; border-radius:999px; padding:.45rem .8rem; }
@@ -721,8 +729,15 @@
   </main>
 
   <!-- Footer -->
-  <footer class="mt-auto px-6 pt-2 pb-28 text-center text-[11px] text-gray-500">
-    കാവനൂർ ഗ്രാമപഞ്ചായത്ത് &bull; VGPP / VB-G-RAM-G ഡാറ്റാ കളക്ഷൻ പോർട്ടൽ &bull; Internet ഇല്ലെങ്കിൽ ഫോണിൽ സേവ് ആകും, net വരുമ്പോൾ തനിയെ അയക്കും.
+  <footer class="site-footer">
+    <div class="footer-card">
+      <div class="footer-title"><i class="fa-solid fa-seedling"></i> കാവനൂർ ഗ്രാമപഞ്ചായത്ത്</div>
+      <div>VGPP / VB-G-RAM-G ഡാറ്റാ കളക്ഷൻ പോർട്ടൽ</div>
+      <div class="footer-note"><i class="fa-solid fa-wifi"></i> Internet ഇല്ലെങ്കിൽ ഫോണിൽ സേവ് ആകും, net വരുമ്പോൾ തനിയെ അയക്കും.</div>
+      <hr />
+      <div class="footer-credit">ഈ ആപ്ലിക്കേഷൻ വികസിപ്പിച്ചത്<br><b>ടെക്നിക്കൽ സ്റ്റാഫ്, കാവനൂർ ഗ്രാമപഞ്ചായത്ത്</b></div>
+      <div class="footer-copy">&copy; <span id="copyYear">2026</span> കാവനൂർ ഗ്രാമപഞ്ചായത്ത്. എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം.</div>
+    </div>
   </footer>
 
   <!-- Toast Notification -->
@@ -1829,5 +1844,6 @@
       }, 3200);
     }
   </script>
+  <script>document.getElementById('copyYear').textContent = new Date().getFullYear();</script>
 </body>
 </html>

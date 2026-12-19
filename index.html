@@ -208,6 +208,14 @@
 .vx-sel[data-s=ward],.vx-sel[data-s=office]{background:#fffbeb;border-color:#fbbf24}.vx-sel[data-s=gs]{background:#ecfdf5;border-color:#10b981}.vx-sel[data-s=no]{background:#fef2f2;border-color:#f87171}
 .vx-ph{display:inline-flex;gap:4px;align-items:center;font-size:11px;color:#0369a1;font-weight:600;padding:4px 7px;border-radius:8px;background:#e0f2fe}
 #pathPts[hidden],#ipPts[hidden]{display:none}
+.im-item{border:1.5px solid #e5e7eb;border-radius:14px;margin-top:8px;background:#fff;overflow:hidden}.im-item.on{border-color:#34d399;background:#f0fdf4}
+.im-head{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;text-align:left;font-size:13px;font-weight:600}.im-head small{margin-left:auto;font-size:11px;color:#6b7280;white-space:nowrap;font-weight:500}
+.im-chk{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid #9ca3af;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#fff}.im-item.on .im-chk{background:#059669;border-color:#059669}.im-item.on .im-chk::after{content:"✓"}
+.im-body{padding:0 12px 12px}.im-body[hidden],.im-path[hidden]{display:none}.im-path{margin-top:8px;border:1.5px dashed #7dd3fc;border-radius:14px;padding:10px;background:#f0f9ff}
+#ibEdit .im-head{display:none}#ibEdit .im-item{border:0;margin:0;background:transparent}#ibEdit .im-body{padding:0}
+.ib-btn{width:100%;padding:13px;border-radius:14px;font-weight:700;font-size:14px;margin-top:10px}.ib-pri{background:#047857;color:#fff}.ib-sec{background:#fff;border:1.5px solid #059669;color:#047857}
+.ib-pick button{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;padding:11px 12px;font-size:13px;font-weight:600;border-bottom:1px solid #e5e7eb}.ib-pick button small{color:#6b7280;font-weight:500;white-space:nowrap}.ib-pick button:disabled{opacity:.45;background:#f3f4f6}
+.ib-pick{max-height:340px;overflow:auto;background:#fff;border:1.5px solid #bae6fd;border-radius:14px;margin-top:8px}.ib-pick h4{font-size:11px;font-weight:700;color:#0369a1;padding:8px 12px 4px;background:#f0f9ff}
 .pp-illu{background:#2f4a3c;border-radius:16px;margin:4px 0 6px;overflow:hidden}.pp-illu svg{display:block;width:100%;height:auto;max-height:150px}
 .pp-cap{text-align:center;font-weight:700;font-size:13px;color:#111827}.pp-cap2{text-align:center;font-size:11px;color:#6b7280;margin-bottom:6px}
 .pp-card{background:#fff;border:1.5px solid #e5e7eb;border-radius:14px;padding:10px;margin-top:8px}.pp-card.ok{border-color:#6ee7b7;background:#f0fdf4}
@@ -584,6 +592,8 @@
                 <option value="സെന്റ്">സെന്റ് (Cents)</option>
                 <option value="ചതുരശ്ര മീറ്റർ">ചതുരശ്ര മീറ്റർ (Sq. m)</option>
                 <option value="ഘന മീറ്റർ">ഘന മീറ്റർ (Cubic m)</option>
+                <option value="കിലോമീറ്റർ">കിലോമീറ്റർ (Km)</option>
+                <option value="ഹെക്ടർ">ഹെക്ടർ (Hectare)</option>
               </select>
             </div>
           </div>
@@ -1284,12 +1294,13 @@
         if (pathPts.length < 3) { out.textContent = pathPts.length ? pathPts.length + ' പോയിന്റ്. കുറഞ്ഞത് 3 മൂല വേണം.' : ''; return; }
         let h = `${pathPts.length} മൂല · വിസ്തീർണം ≈ ${Math.round(a)} ചതുരശ്ര മീറ്റർ (${(a / 40.47).toFixed(1)} സെന്റ്)`;
         if (unit === 'ചതുരശ്ര മീറ്റർ') h += ' ' + btn(Math.round(a));
+        else if (unit === 'ഹെക്ടർ') h += ' ' + btn((a / 10000).toFixed(2));
         else if (unit === 'സെന്റ്') h += ' ' + btn((a / 40.47).toFixed(1));
         else if (d > 0) h += `<br>വ്യാപ്തം ≈ ${Math.round(a * d)} ഘന മീറ്റർ ` + btn(Math.round(a * d));
         out.innerHTML = h; return;
       }
       const m = pathMeters(pathPts);
-      out.innerHTML = pathPts.length > 1 ? `${pathPts.length} പോയിന്റ് · ഏകദേശ നീളം ≈ ${m} മീറ്റർ ${btn(m)}`
+      out.innerHTML = pathPts.length > 1 ? `${pathPts.length} പോയിന്റ് · ഏകദേശ നീളം ≈ ${m} മീറ്റർ ${btn(unit === 'കിലോമീറ്റർ' ? (m / 1000).toFixed(2) : m)}`
         : (pathPts.length ? '1 പോയിന്റ് (തുടക്കം). അടുത്തതായി വളവ് / അവസാനം ചേർക്കുക.' : '');
     }
     function addPathPoint() {
@@ -1537,7 +1548,7 @@
       } else {
         need('pubWard', 'വാർഡ്');
         need('pubMainCategory', 'പ്രധാന പ്രവൃത്തി വിഭാഗം');
-        if ((PUBLIC_WORK_CATEGORIES[$('pubMainCategory').value] || []).length) need('pubSubCategory', 'ഉപവിഭാഗം');
+        if (!pubRefSpec && (PUBLIC_WORK_CATEGORIES[$('pubMainCategory').value] || []).length) need('pubSubCategory', 'ഉപവിഭാഗം');
         need('pubWorkName', 'പ്രവൃത്തിയുടെ പേര്');
         const oldPub = editing[key] !== null && getData(key).find(r => r.id === editing[key]);
         if (!$('pubQty').value.trim() && !(oldPub && !oldPub.qty)) bad.push([$('pubQty'), 'അളവ്']);
@@ -1550,7 +1561,14 @@
       const loc = $(prefix + 'Location');
       const old = editing[key] !== null && getData(key).find(r => r.id === editing[key]);
       if (!loc.value.trim() && !(old && !old.location)) bad.push([loc, 'ലൊക്കേഷൻ (GPS)']);
-      if (prefix === 'ind' && !form.querySelector('input[name=indBenefits]:checked')) bad.push([$('benefitsCheckboxGrid'), 'ആനുകൂല്യങ്ങൾ']);
+      if (prefix === 'ind') {
+        if (ibCount() === 0 && !ibPending()) bad.push([$('ibWrap'), 'ആനുകൂല്യങ്ങൾ']);
+        if (ibPending()) bad.push([$('ibWrap'), 'തിരഞ്ഞെടുത്ത ആനുകൂല്യത്തിൽ "ആനുകൂല്യം ചേർക്കുക" അമർത്തുക']);
+        imRows.filter(r => r.done).forEach(r => {
+          const el = document.getElementById('imQ' + r.w), v = el.value.trim(), x = Number(v), w = IND_MEASURED[r.w];
+          if (!v || !(x >= w.min && x <= w.max)) bad.push([el, w.n + ': അളവ് ' + fmtN(w.min) + '–' + fmtN(w.max) + ' ' + w.u + ' ഇടയിൽ വേണം']);
+        });
+      }
       const num = $(prefix === 'ind' ? 'indArea' : 'pubQty');
       if (num.validity.badInput || Number(num.value) < 0 || (prefix === 'pub' && num.value.trim() && Number(num.value) <= 0)) bad.push([num, 'അളവ്']);
       if (scope) bad.splice(0, bad.length, ...bad.filter(b => scope.contains(b[0])));
@@ -1632,7 +1650,7 @@
         card('അപേക്ഷയുടെ നില', bars(STATUS.map(([k, v]) => [v, all.filter(r => (r.status || 'new') === k).length]), '#7c3aed')) +
         card('കഴിഞ്ഞ 7 ദിവസം', trend7(all)) +
         card('വിഭാഗം (SC / ST / OBC / GEN)', donut(count(ind.map(r => r.category)))) +
-        card('വ്യക്തിഗത ആനുകൂല്യങ്ങൾ', bars(count(ind.flatMap(r => r.benefits || [])), '#059669')) +
+        card('വ്യക്തിഗത ആനുകൂല്യങ്ങൾ', bars(count(ind.flatMap(r => (r.benefits || []).map(b => String(b).replace(/ \(\d[\d.,]* (?:m|km|ha|m³)\)$/, '')))), '#059669')) +
         card('പൊതു പ്രവൃത്തി വിഭാഗങ്ങൾ', bars(count(pub.map(r => r.mainCategory)), '#0369a1')) +
         card('പൊതു പ്രവൃത്തി ഉപവിഭാഗങ്ങൾ', bars(count(pub.filter(r => r.subCategory).map(r => r.mainCategory + ' — ' + r.subCategory)), '#0891b2'))
     }
@@ -1817,7 +1835,7 @@
     }
 
     function updateBenefitCount() {
-      const count = document.querySelectorAll('input[name="indBenefits"]:checked').length;
+      const count = document.querySelectorAll('input[name="indBenefits"]:checked').length + (typeof imRows !== 'undefined' ? imRows.filter(r => r.done).length : 0);
       document.getElementById('benefitSelectedCount').textContent = `${count} തിരഞ്ഞെടുത്തു`;
     }
 
@@ -1868,7 +1886,7 @@
     }
 
     function resetIndividualExtras() {
-      picked.ind = []; renderPrev('ind'); ipReset();
+      picked.ind = []; renderPrev('ind'); ipReset(); if (window.imReset) imReset();
       setTimeout(() => {
         updateBenefitCount();
         document.getElementById('indGpsStatus').innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> പ്രവൃത്തി നടത്തേണ്ട സ്ഥലത്ത് നിന്ന് GPS ബട്ടൺ അമർത്തുക.';
@@ -1878,7 +1896,7 @@
     }
 
     function resetPublicExtras() {
-      picked.pub = []; renderPrev('pub');
+      picked.pub = []; renderPrev('pub'); if (window.wpClear) wpClear();
       pathPts = []; pathTarget = 2; document.getElementById('pathDepth').value = ''; renderPath(); setTimeout(togglePath, 0);
       setTimeout(() => {
         document.getElementById('pubSubCategoryWrap').classList.add('hidden');
@@ -1891,7 +1909,7 @@
     // ==================== FORM SUBMISSIONS ====================
     async function handleIndividualSubmit(e) {
       e.preventDefault();
-      const benefits = Array.from(document.querySelectorAll('input[name="indBenefits"]:checked')).map(cb => cb.value);
+      const benefits = Array.from(document.querySelectorAll('input[name="indBenefits"]:checked')).map(cb => cb.value).concat(imBenefitTexts());
       if (benefits.length === 0) {
         showToast('കുറഞ്ഞത് ഒരു വ്യക്തിഗത ആനുകൂല്യമെങ്കിലും തിരഞ്ഞെടുക്കുക.', true);
         return;
@@ -1926,6 +1944,7 @@
         mobile: document.getElementById('indMobile').value.trim(),
         location: document.getElementById('indLocation').value.trim(),
         benefits: benefits,
+        measured: imData(),
         areaCents: document.getElementById('indArea').value.trim(),
         points: ipPts.slice(),
         pathKind: ipPts.length ? ipMode : '',
@@ -1967,6 +1986,7 @@
         qty: document.getElementById('pubQty').value.trim(),
         unit: document.getElementById('pubUnit').value,
         workType: document.getElementById('pubWorkType').value,
+        refWork: pubRefSpec ? pubRefSpec.n : '',
         points: pathPts.slice(),
         depth: document.getElementById('pathDepth').value.trim(),
         location: document.getElementById('pubLocation').value.trim(),
@@ -2204,6 +2224,7 @@
         ipPts = Array.isArray(r.points) ? r.points.slice() : []; ipMode = ipPts.length ? (r.pathKind || (ipPts.length >= 3 ? 'area' : 'line')) : ''; ipTarget = Math.max(2, ipPts.length); renderIp();
         document.querySelectorAll('input[name="indCategory"]').forEach(x => x.checked = x.value === r.category);
         document.querySelectorAll('input[name="indBenefits"]').forEach(x => x.checked = (r.benefits || []).includes(x.value));
+        imRestore(r.measured);
         updateBenefitCount();
         switchTab('individual');
         setTimeout(() => updateMapLink(r.location, 'indMapLink'), 10);
@@ -2212,7 +2233,7 @@
         resetPublicExtras();
         set('pubWard', r.ward); set('pubMainCategory', r.mainCategory);
         set('pubWorkName', r.workName); set('pubQty', r.qty); set('pubUnit', r.unit);
-        set('pubLocation', r.location); set('pubRemarks', r.remarks); set('pubWorkType', r.workType || 'നിർമാണം'); pathPts = (r.points || []).slice(); pathTarget = Math.max(2, pathPts.length); set('pathDepth', r.depth); togglePath();
+        set('pubLocation', r.location); set('pubRemarks', r.remarks); set('pubWorkType', r.workType || 'നിർമാണം'); if (window.wpRestore) wpRestore(r); pathPts = (r.points || []).slice(); pathTarget = Math.max(2, pathPts.length); set('pathDepth', r.depth); togglePath();
         switchTab('public');
         setTimeout(() => {
           updateSubCategories();
@@ -2421,7 +2442,7 @@
       let rows;
       if (prefix === 'ind') {
         const cat = document.querySelector('input[name=indCategory]:checked');
-        const ben = [...document.querySelectorAll('input[name=indBenefits]:checked')].map(x => x.value);
+        const ben = [...document.querySelectorAll('input[name=indBenefits]:checked')].map(x => x.value).concat(typeof imBenefitTexts === 'function' ? imBenefitTexts() : []);
         rows = [['പേര്', v('indName')], ['മൊബൈൽ', v('indMobile')], ['വിലാസം', v('indAddress')], ['വാർഡ്', v('indWard')], ['വിഭാഗം', cat ? cat.value : '—'],
           ['ലൊക്കേഷൻ', v('indLocation')], ['ആനുകൂല്യങ്ങൾ', ben.length ? ben.length + ': ' + ben.join(', ') : '—'], ['ഫോട്ടോ', picked.ind.length + ' എണ്ണം']];
       } else {
@@ -2436,42 +2457,28 @@
     }
 
     // quick work search (public works)
-    function wpItems() {
-      const out = [];
-      Object.keys(PUBLIC_WORK_CATEGORIES).forEach(main => {
-        const theme = Object.keys(THEMES).find(t => THEMES[t].includes(main)) || '';
-        const subs = PUBLIC_WORK_CATEGORIES[main];
-        if (subs.length) subs.forEach(sb => out.push({ main, sub: sb, theme })); else out.push({ main, sub: '', theme });
-      });
-      return out;
-    }
+    function wpItems() { return WORKS_REF.map((w, i) => ({ i, n: w.n, k: w.k })); }
     function wpRender() {
       const q = document.getElementById('wpSearch').value.trim().toLowerCase();
-      const list = wpItems().filter(x => (!wpTheme || x.theme === wpTheme) && (!q || (x.main + ' ' + x.sub).toLowerCase().includes(q)));
-      document.getElementById('wpList').innerHTML = list.length ? list.slice(0, 60).map(x =>
-        `<button type="button" data-m="${escapeHtml(x.main)}" data-s="${escapeHtml(x.sub)}">${escapeHtml(x.sub || x.main)}${x.sub ? `<small>${escapeHtml(x.main)}</small>` : ''}</button>`).join('')
+      const list = wpItems().filter(x => (!wpTheme || wpKindOk(x, wpTheme)) && (!q || x.n.toLowerCase().includes(q)));
+      document.getElementById('wpList').innerHTML = list.length ? list.slice(0, 80).map(x =>
+        `<button type="button" data-i="${x.i}">${escapeHtml(x.n)}<small>${escapeHtml(specText(WORKS_REF[x.i]))}</small></button>`).join('')
         : '<p class="p-3 text-xs text-gray-500">ഒന്നും കണ്ടില്ല. താഴെ വിഭാഗം കൈകൊണ്ട് തിരഞ്ഞെടുക്കാം.</p>';
     }
-    function wpPick(main, sub) {
-      const m = document.getElementById('pubMainCategory');
-      m.value = main; updateSubCategories();
-      if (sub) document.getElementById('pubSubCategory').value = sub;
-      autoUnit();
-      document.getElementById('wpSel').textContent = '✔ ' + main + (sub ? ' › ' + sub : '');
-      document.querySelectorAll('.field-error').forEach(e => e.classList.remove('field-error'));
-    }
+    function wpKindOk(x, t) { const w = WORKS_REF[x.i]; return t === 'L' || t === 'A' || t === 'V' || t === 'P' ? (t === 'A' ? w.k === 'A' : w.k === t) : /അറ്റകുറ്റപ്പണി/.test(w.n); }
+    function wpPick(i) { wpApply(WORKS_REF[i]); }
     function initPickers() {
       const wiz = WIZ.pub.steps[0];
       const box = document.createElement('div'); box.className = 'wp-box';
       box.innerHTML = `<label class="block text-sm font-semibold text-sky-900 mb-1.5"><i class="fa-solid fa-magnifying-glass mr-1"></i> പ്രവൃത്തി വേഗത്തിൽ തിരയുക</label>
-        <input id="wpSearch" type="search" placeholder="ഉദാ: തടയണ, കുളം, റോഡ്, ശുചിമുറി" autocomplete="off" />
+        <input id="wpSearch" type="search" placeholder="ഉദാ: കല്ല് തടയണ, കോൺക്രീറ്റ് റോഡ്, കുളം, ശുചിമുറി (363 പ്രവൃത്തികൾ)" autocomplete="off" />
         <div class="wp-chips" id="wpChips"></div><div class="wp-list" id="wpList"></div><div class="wp-sel" id="wpSel"></div>`;
       wiz.insertBefore(box, wiz.firstChild);
       const chips = document.getElementById('wpChips');
-      chips.innerHTML = ['എല്ലാം', ...Object.keys(THEMES)].map((t, i) => `<button type="button" data-t="${i ? t : ''}" class="${i ? '' : 'on'}">${t}</button>`).join('');
+      chips.innerHTML = [['എല്ലാം', ''], ['പാത (നീളം)', 'L'], ['വിസ്തീർണം', 'A'], ['വിസ്തീർണവും ആഴവും', 'V'], ['ഒരു സ്ഥലം', 'P'], ['അറ്റകുറ്റപ്പണി', 'R']].map((t, i) => `<button type="button" data-t="${t[1]}" class="${i ? '' : 'on'}">${t[0]}</button>`).join('');
       chips.onclick = e => { const b = e.target.closest('button'); if (!b) return; wpTheme = b.dataset.t; chips.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); wpRender(); };
       document.getElementById('wpSearch').oninput = wpRender;
-      document.getElementById('wpList').onclick = e => { const b = e.target.closest('button'); if (b) wpPick(b.dataset.m, b.dataset.s); };
+      document.getElementById('wpList').onclick = e => { const b = e.target.closest('button'); if (b) wpPick(+b.dataset.i); };
       wpRender();
       // benefits search
       const grid = document.getElementById('benefitsCheckboxGrid');
@@ -2523,7 +2530,7 @@ function ppSync(k) {
   if (s.slots.length > t) s.slots.length = t;
 }
 function ppCommit(k) { const s = PP[k], pts = s.slots.filter(Boolean); s.set(pts); s.d = pts.join('|'); }
-function ppRerender(k) { k === 'pub' ? renderPath() : renderIp(); }
+function ppRerender(k) { k === 'pub' ? renderPath() : k === 'ind' ? renderIp() : imRenderRow(+k.slice(2)); }
 function ppSet(k, i, c) {
   const s = PP[k]; ppSync(k); s.slots[i] = c; ppCommit(k);
   const loc = document.getElementById(s.loc);
@@ -2552,7 +2559,7 @@ function ppDraw(k) {
   document.getElementById(s.illu).innerHTML = `<div class="pp-illu">${ppSvg(t, area, s.slots.map(Boolean))}</div><div class="pp-cap">${cap}</div><div class="pp-cap2">${n} / ${t} അടയാളപ്പെടുത്തി</div>`;
   document.getElementById(s.cards).innerHTML = s.slots.map((v, i) => `<div class="pp-card ${v ? 'ok' : ''}"><div class="pp-h"><span class="pp-n">${i + 1}</span>${ppTitle(k, i, t)}${v ? `<span class="pp-xy">✓ ${escapeHtml(v)}</span>` : ''}</div>
     <div class="pp-b"><button type="button" onclick="ppGps('${k}',${i})">📍 കൃത്യമായ സ്ഥലം</button><button type="button" onclick="ppOpenMap('${k}',${i})">🗺️ മാപ്പിൽ</button></div>
-    <input class="pp-in" placeholder="മാപ്പ് ലിങ്ക് / നമ്പറുകൾ (lat, long)" onchange="ppLink('${k}',${i},this)"></div>`).join('') +
+    <input class="pp-in" readonly tabindex="-1" inputmode="none" value="${v ? escapeHtml(v) : ''}" placeholder="ലൊക്കേഷൻ (GPS / മാപ്പ് വഴി മാത്രം)" style="background:#f3f4f6;cursor:not-allowed;color:#065f46;font-weight:600"></div>`).join('') +
     `<button type="button" class="vx-addphoto mt-2" style="width:100%" onclick="ppOpenMap('${k}',-1)">🗺️ മാപ്പിൽ കാണുക / അടയാളപ്പെടുത്തുക</button>`;
 }
 function ppGps(k, i) {
@@ -2645,6 +2652,245 @@ function ppMapDraw() {
 }
 function ppToggleBase() { if (!ppM) return; ppM.removeLayer(ppBases[ppBase]); ppBase = 1 - ppBase; ppBases[ppBase].addTo(ppM); }
 function ppCloseMap() { document.getElementById('ppMap').classList.remove('open'); }
+</script>
+
+<script>
+// ===== reference work list (public + group works) with measuring type and allowed range =====
+// [name, kind, min, max, unit]  kind: P one place · L length line · A area · V area+depth · N place+count
+const WORKS_REF = [["ചുഴലിക്കാറ്റ് അഭയകേന്ദ്രം നിർമ്മാണം","P",0,0,""],["തടയണ ബണ്ട് (എംബാങ്ക്മെന്റ്) നിർമ്മാണം","L",1.0,1500.0,"m"],["കല്ല് സ്പർ നിർമ്മാണം","L",1.0,300.0,"m"],["ഗാബിയൻ സ്പർ അറ്റകുറ്റപ്പണി","L",1.0,180.0,"m"],["കല്ല് സ്പർ അറ്റകുറ്റപ്പണി","L",1.0,300.0,"m"],["സ്റ്റെബിലൈസേഷൻ കുളം നിർമ്മാണം","V",1.0,300.0,"m³"],["സ്റ്റെബിലൈസേഷൻ കുളം അറ്റകുറ്റപ്പണി","V",1.0,300.0,"m³"],["ദുരന്താനന്തര പൊതു കെട്ടിട പുനഃസ്ഥാപനം","P",0,0,""],["ദുരന്താനന്തര മറ്റ് പൊതു ആസ്തി പുനഃസ്ഥാപനം","P",0,0,""],["പ്രളയ ദുരിതാശ്വാസ കേന്ദ്രം നിർമ്മാണം","P",0,0,""],["ചുഴലിക്കാറ്റ് അഭയകേന്ദ്രം അറ്റകുറ്റപ്പണി","P",0,0,""],["പ്രളയ ദുരിതാശ്വാസ കേന്ദ്രം അറ്റകുറ്റപ്പണി","P",0,0,""],["മൺ സംരക്ഷണഭിത്തി നിർമ്മാണം","L",1.0,30.0,"m"],["മൺ സ്പർ (ഒഴുക്ക് തിരിക്കൽ) നിർമ്മാണം","L",1.0,500.0,"m"],["പ്രളയ സംരക്ഷണ ഭിത്തി നിർമ്മാണം","L",1.0,150.0,"m"],["ഗാബിയൻ സ്പർ നിർമ്മാണം","L",1.0,180.0,"m"],["കൽക്കെട്ട് സംരക്ഷണഭിത്തി നിർമ്മാണം","L",1.0,30.0,"m"],["ആർസിസി സംരക്ഷണഭിത്തി നിർമ്മാണം","L",1.0,45.0,"m"],["കല്ല് / ഗാബിയൻ സംരക്ഷണഭിത്തി നിർമ്മാണം","L",1.0,30.0,"m"],["മൺ സംരക്ഷണഭിത്തി അറ്റകുറ്റപ്പണി","L",1.0,30.0,"m"],["മൺ സ്പർ (ഒഴുക്ക് തിരിക്കൽ) അറ്റകുറ്റപ്പണി","L",1.0,500.0,"m"],["പ്രളയ സംരക്ഷണ ഭിത്തി അറ്റകുറ്റപ്പണി","L",1.0,150.0,"m"],["കൽക്കെട്ട് സംരക്ഷണഭിത്തി അറ്റകുറ്റപ്പണി","L",1.0,30.0,"m"],["ആർസിസി സംരക്ഷണഭിത്തി അറ്റകുറ്റപ്പണി","L",1.0,50.0,"m"],["കല്ല് / ഗാബിയൻ സംരക്ഷണഭിത്തി അറ്റകുറ്റപ്പണി","L",1.0,30.0,"m"],["ബണ്ട് ബലപ്പെടുത്തൽ","L",1.0,150.0,"m"],["ദുരന്താനന്തര ഗ്രാമീണ റോഡ് പുനഃസ്ഥാപനം","L",1.0,1000.0,"m"],["മൃഗ പ്രതിരോധ കിടങ്ങ് നിർമ്മാണം","L",1.0,1500.0,"m"],["കാട്ടുതീ പ്രതിരോധ രേഖ (ഫയർ ലൈൻ) നിർമ്മാണം","L",1.0,1500.0,"m"],["തീ തടയൽ വേലി","L",1.0,1000.0,"m"],["ഇന്ധന ബഫർ സോൺ (തീ തടയൽ മേഖല)","L",1.0,1000.0,"m"],["നിരപ്പായ തട്ടുതിരിക്കൽ നിർമ്മാണം","A",0.1,6.0,"ha"],["മലഞ്ചെരിവിൽ തട്ടുതിരിക്കൽ നിർമ്മാണം","A",0.1,8.0,"ha"],["കാറ്റുമറ മരനിര","A",0.1,6.0,"ha"],["ഷീ മാർട്ട് നിർമ്മാണം","P",0,0,""],["പരിശീലന-നൈപുണ്യ വികസന കേന്ദ്രം നിർമ്മാണം","P",0,0,""],["പരിശീലന-നൈപുണ്യ വികസന കേന്ദ്രം അറ്റകുറ്റപ്പണി","P",0,0,""],["സ്വയം സഹായ സംഘ വർക്ക് ഷെഡ് അറ്റകുറ്റപ്പണി","P",0,0,""],["ചന്ത മുറ്റം നിർമ്മാണം","P",0,0,""],["സ്വയം സഹായ സംഘ വർക്ക് ഷെഡ് നിർമ്മാണം","P",0,0,""],["ഗ്രാമീണ ചന്ത കെട്ടിടം നിർമ്മാണം","P",0,0,""],["ചന്ത മുറ്റം അറ്റകുറ്റപ്പണി","P",0,0,""],["ശീതീകരണ സംഭരണി നിർമ്മാണം","P",0,0,""],["ഭക്ഷ്യധാന്യ സംഭരണ കെട്ടിടം നിർമ്മാണം","P",0,0,""],["കാർഷിക ഉൽപ്പന്ന സംഭരണ കെട്ടിടം അറ്റകുറ്റപ്പണി","P",0,0,""],["കാർഷിക ഉൽപ്പന്ന സംഭരണ കെട്ടിടം നിർമ്മാണം","P",0,0,""],["ശീതീകരണ സംഭരണി അറ്റകുറ്റപ്പണി","P",0,0,""],["ക്ലസ്റ്റർ തല ഫെഡറേഷൻ (CLF) കെട്ടിടം നിർമ്മാണം","P",0,0,""],["സ്വയം സഹായ സംഘ കെട്ടിടം നിർമ്മാണം","P",0,0,""],["ഫെഡറേഷൻ കെട്ടിടം","P",0,0,""],["സ്വയം സഹായ സംഘ കെട്ടിടം","P",0,0,""],["മുള കരകൗശല സംസ്കരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["കശുവണ്ടി സംസ്കരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["വനവിഭവ സംസ്കരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["കൈത്തറി സംസ്കരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["ജൈവ പാത്ര നിർമ്മാണ യൂണിറ്റ് (പ്ലേറ്റ് / ബൗൾ) നിർമ്മാണം","P",0,0,""],["സംയോജിത കാർഷിക സംസ്കരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["ചെറിയ ധാന്യമിൽ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["എണ്ണക്കുരു സംസ്കരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["ബെർക്ക്‌ലി കമ്പോസ്റ്റ് കുഴി നിർമ്മാണം","P",0,0,""],["കമ്പോസ്റ്റ് കുഴി നിർമ്മാണം","P",0,0,""],["നാഡെപ് കമ്പോസ്റ്റ് കുഴി നിർമ്മാണം","P",0,0,""],["നാഡെപ് കമ്പോസ്റ്റ് കുഴി നിർമ്മാണം (ഗ്രൂപ്പ്)","P",0,0,""],["മണ്ണിര കമ്പോസ്റ്റ് യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["മണ്ണിര കമ്പോസ്റ്റ് യൂണിറ്റ് നിർമ്മാണം (ഗ്രൂപ്പ്)","P",0,0,""],["കന്നുകാലി തൊഴുത്ത് നിർമ്മാണം","P",0,0,""],["ആട്ടിൻകൂട് നിർമ്മാണം","P",0,0,""],["പാൽ സംഭരണ കേന്ദ്രം നിർമ്മാണം","P",0,0,""],["പന്നിക്കൂട് നിർമ്മാണം","P",0,0,""],["കോഴിക്കൂട് നിർമ്മാണം","P",0,0,""],["പാൽ സംഭരണ കേന്ദ്രം അറ്റകുറ്റപ്പണി","P",0,0,""],["മത്സ്യക്കുളം നിർമ്മാണം","V",100.0,12000.0,"m³"],["മത്സ്യകൃഷിക്കുള്ള ജലകൃഷി സംവിധാനം നിർമ്മാണം","V",100.0,3000.0,"m³"],["ചെമ്മീൻ കൃഷിക്കുള്ള ജലകൃഷി സംവിധാനം നിർമ്മാണം","V",100.0,3000.0,"m³"],["പട്ടുനൂൽപ്പുഴു വളർത്തൽ ഷെഡ് നിർമ്മാണം","P",0,0,""],["ഞണ്ട് കൃഷിക്കുള്ള ജലകൃഷി സംവിധാനം അറ്റകുറ്റപ്പണി","V",1.0,600.0,"m³"],["മത്സ്യകൃഷിക്കുള്ള ജലകൃഷി സംവിധാനം അറ്റകുറ്റപ്പണി","V",1.0,600.0,"m³"],["ചെമ്മീൻ കൃഷിക്കുള്ള ജലകൃഷി സംവിധാനം അറ്റകുറ്റപ്പണി","V",1.0,600.0,"m³"],["തീരത്ത് ഫലവൃക്ഷ തോട്ടം","A",0.1,7.5,"ha"],["കൃഷിയിടത്തിൽ ഫലവൃക്ഷങ്ങൾ തോട്ടം","A",0.1,7.5,"ha"],["നിർമ്മാണ സാമഗ്രി ഉൽപ്പാദനം","P",0,0,""],["തരിശുഭൂമിയിൽ ഫലവൃക്ഷ തോട്ടം","A",0.1,7.5,"ha"],["തീരത്ത് പട്ടുനൂൽ കൃഷിക്കുള്ള മരത്തോട്ടം","A",0.1,6.0,"ha"],["ഗ്രാമീണ ചന്ത കെട്ടിടം അറ്റകുറ്റപ്പണി","P",0,0,""],["ബഹുഉപയോഗ കാർഷിക തറ നിർമ്മാണം","P",0,0,""],["നെല്ലിന് ഉയർത്തിയ തറ","P",0,0,""],["ഭക്ഷ്യധാന്യ സംഭരണ കെട്ടിടം അറ്റകുറ്റപ്പണി","P",0,0,""],["മറ്റ് സംസ്കരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["കന്നുകാലി തൊഴുത്ത് അറ്റകുറ്റപ്പണി","P",0,0,""],["ആട്ടിൻകൂട് അറ്റകുറ്റപ്പണി","P",0,0,""],["പന്നിക്കൂട് അറ്റകുറ്റപ്പണി","P",0,0,""],["കോഴിക്കൂട് അറ്റകുറ്റപ്പണി","P",0,0,""],["മീൻ ഉണക്കൽ കളം നിർമ്മാണം","P",0,0,""],["തീറ്റപ്പുൽ കൃഷി","A",0.1,5.0,"ha"],["ഞണ്ട് കൃഷിക്കുള്ള ജലകൃഷി സംവിധാനം നിർമ്മാണം","V",100.0,3000.0,"m³"],["മത്സ്യക്കുളം അറ്റകുറ്റപ്പണി","V",100.0,12000.0,"m³"],["തീരത്ത് ഔഷധവൃക്ഷ തോട്ടം","A",0.1,7.5,"ha"],["തീരത്ത് ഫലവൃക്ഷങ്ങൾ നിരയായി നടൽ","L",0.1,6.0,"km"],["കൃഷിയിടത്തിൽ ഔഷധവൃക്ഷങ്ങൾ തോട്ടം","A",0.1,7.5,"ha"],["കൃഷിയിടത്തിൽ പട്ടുനൂൽ കൃഷിക്കുള്ള മരങ്ങൾ തോട്ടം","A",0.1,25.0,"ha"],["തരിശുഭൂമിയിൽ കാപ്പി കൃഷി","A",0.1,5.0,"ha"],["ഫലവൃക്ഷങ്ങൾ നിരയായി നടൽ","L",0.1,1.5,"km"],["നഴ്സറി","N",5000.0,75000.0,"plants"],["തരിശുഭൂമിയിൽ തേയില കൃഷി","A",0.1,5.0,"ha"],["തരിശുഭൂമിയിൽ ഔഷധവൃക്ഷ തോട്ടം","A",0.1,7.5,"ha"],["തരിശുഭൂമിയിൽ പട്ടുനൂൽ കൃഷിക്കുള്ള മരത്തോട്ടം","A",0.1,25.0,"ha"],["കൂൺ കൃഷി ഷെഡ് നിർമ്മാണം","P",0,0,""],["കാലിത്തീറ്റ സംഭരണ ഷെഡ് നിർമ്മാണം","P",0,0,""],["ഭൂഗർഭ ശീതീകരണ സംഭരണി നിർമ്മാണം","P",0,0,""],["പോളിഹൗസ് നിർമ്മാണം","P",0,0,""],["ഗ്രാമീണ കരകൗശല തൊഴിലാളി ഷെഡ് നിർമ്മാണം","P",0,0,""],["മുത്തുകൃഷിക്കുള്ള ജലകൃഷി സംവിധാനം നിർമ്മാണം","V",100.0,3000.0,"m³"],["അടുക്കളത്തോട്ടം","P",0,0,""],["കന്നുകാലി വെള്ളത്തൊട്ടി അറ്റകുറ്റപ്പണി","P",0,0,""],["പാർക്കിങ് ഷെഡ് അറ്റകുറ്റപ്പണി","P",0,0,""],["ഗ്രാമീണ ബസ് സ്റ്റാൻഡ് അറ്റകുറ്റപ്പണി","P",0,0,""],["ഗ്രാമീണ പാർക്ക് അറ്റകുറ്റപ്പണി","P",0,0,""],["ഇരിപ്പിട പന്തൽ അറ്റകുറ്റപ്പണി","P",0,0,""],["ടാർ റോഡ് നിർമ്മാണം","L",1.0,1500.0,"m"],["കോൺക്രീറ്റ് റോഡ് നിർമ്മാണം","L",1.0,1500.0,"m"],["ചരൽ / മൺ റോഡ് നിർമ്മാണം","L",1.0,1500.0,"m"],["ഇന്റർലോക്ക് പേവർ ബ്ലോക്ക് റോഡ് നിർമ്മാണം","L",1.0,1500.0,"m"],["ഇഷ്ടിക പാകിയ റോഡ് (ഖരഞ്ച) നിർമ്മാണം","L",1.0,1500.0,"m"],["കൃഷിയിട റോഡ് നിർമ്മാണം","L",1.0,2000.0,"m"],["മെറ്റൽ റോഡ് (WBM) നിർമ്മാണം","L",1.0,1500.0,"m"],["ടാർ റോഡ് അറ്റകുറ്റപ്പണി","L",1.0,1500.0,"m"],["കോൺക്രീറ്റ് റോഡ് അറ്റകുറ്റപ്പണി","L",1.0,1500.0,"m"],["ഇന്റർലോക്ക് പേവർ ബ്ലോക്ക് റോഡ് അറ്റകുറ്റപ്പണി","L",1.0,1500.0,"m"],["ഇഷ്ടിക പാകിയ റോഡ് (ഖരഞ്ച) അറ്റകുറ്റപ്പണി","L",1.0,1500.0,"m"],["മെറ്റൽ റോഡ് (WBM) അറ്റകുറ്റപ്പണി","L",1.0,750.0,"m"],["അങ്കണവാടി കെട്ടിടം നിർമ്മാണം","P",0,0,""],["അങ്കണവാടി കെട്ടിടം അറ്റകുറ്റപ്പണി","P",0,0,""],["സർക്കാർ സ്ഥാപനങ്ങൾക്ക് ചുറ്റുമതിൽ അറ്റകുറ്റപ്പണി","L",1.0,375.0,"m"],["സർക്കാർ സ്കൂളിന് അധിക ക്ലാസ് മുറി നിർമ്മാണം","P",0,0,""],["സർക്കാർ സ്കൂളിന് ചുറ്റുമതിൽ നിർമ്മാണം","L",1.0,200.0,"m"],["സർക്കാർ സ്കൂളിന് അധിക ക്ലാസ് മുറി അറ്റകുറ്റപ്പണി","P",0,0,""],["സർക്കാർ സ്കൂളിന് ചുറ്റുമതിൽ അറ്റകുറ്റപ്പണി","L",1.0,375.0,"m"],["സർക്കാർ സ്കൂളിന് അടുക്കള ഷെഡ് അറ്റകുറ്റപ്പണി","P",0,0,""],["സർക്കാർ സ്കൂളിന് കളിസ്ഥലം അറ്റകുറ്റപ്പണി","P",0,0,""],["ശ്മശാനം (ക്രിമറ്റോറിയം) അറ്റകുറ്റപ്പണി","P",0,0,""],["മാജിക് ഡ്രെയിൻ (കല്ല് നിറച്ച ചാൽ) നിർമ്മാണം","L",1.0,1500.0,"m"],["അങ്കണവാടി ശുചിമുറി നിർമ്മാണം","P",0,0,""],["കൽക്കെട്ട് മലിനജല ഓട നിർമ്മാണം","L",1.0,300.0,"m"],["മലിനജലം കിനിയൽ ചാൽ നിർമ്മാണം","L",1.0,150.0,"m"],["അങ്കണവാടി ശുചിമുറി അറ്റകുറ്റപ്പണി","P",0,0,""],["കൽക്കെട്ട് മലിനജല ഓട അറ്റകുറ്റപ്പണി","L",1.0,150.0,"m"],["സോളാർ തെരുവുവിളക്ക് സ്ഥാപിക്കൽ","P",0,0,""],["സർക്കാർ സ്ഥാപനങ്ങൾക്ക് ചുറ്റുമതിൽ നിർമ്മാണം","L",1.0,200.0,"m"],["മലിനജല സംസ്കരണത്തിന് കൃത്രിമ തണ്ണീർത്തടം നിർമ്മാണം","A",0.1,1.5,"ha"],["മലിനജല സംസ്കരണത്തിന് കൃത്രിമ തണ്ണീർത്തടം അറ്റകുറ്റപ്പണി","A",0.1,1.0,"ha"],["സർക്കാർ സ്കൂൾ കെട്ടിടം നിർമ്മാണം","P",0,0,""],["വിത്ത് ബാങ്ക് നിർമ്മാണം","P",0,0,""],["കുടിവെള്ള കിയോസ്ക് നിർമ്മാണം","P",0,0,""],["അതിർത്തി മേഖലയിൽ ബഹുഉപയോഗ അടിയന്തര അഭയകേന്ദ്രം നിർമ്മാണം","P",0,0,""],["ബഹുഉപയോഗ യുവജന കേന്ദ്രം നിർമ്മാണം","P",0,0,""],["ഇക്കോ ഹട്ട് (ഇക്കോ ട്രെയിൽ / അമൃത് സരോവർ / വ്യൂ പോയിന്റ് സമീപം) നിർമ്മാണം","P",0,0,""],["നടപ്പാത (കല്ല് / ഇഷ്ടിക / കോൺക്രീറ്റ്) നിർമ്മാണം","L",1.0,1000.0,"m"],["കുത്തനെയുള്ള റോഡിൽ സുരക്ഷാ കൈവരി സ്ഥാപിക്കൽ","L",1.0,300.0,"m"],["ഉപഭോക്തൃ സേവന കേന്ദ്രം (CSC) നിർമ്മാണം","P",0,0,""],["ബഹുഉപയോഗ കടവ് നിർമ്മാണം","P",0,0,""],["സർക്കാർ കെട്ടിടങ്ങളിൽ ഭിന്നശേഷിക്കാർക്ക് പടവും റാമ്പും നിർമ്മാണം","P",0,0,""],["സർക്കാർ സ്കൂൾ ഹോസ്റ്റൽ നിർമ്മാണം","P",0,0,""],["കുറുകെയുള്ള നീർവാർച്ച നിർമ്മിതി നിർമ്മാണം","P",0,0,""],["കലുങ്ക് നിർമ്മാണം","P",0,0,""],["ഗ്രാമീണ നടപ്പാലം നിർമ്മാണം","L",1.0,75.0,"m"],["കുറുകെയുള്ള നീർവാർച്ച നിർമ്മിതി അറ്റകുറ്റപ്പണി","P",0,0,""],["കലുങ്ക് അറ്റകുറ്റപ്പണി","P",0,0,""],["ഗ്രാമീണ നടപ്പാലം അറ്റകുറ്റപ്പണി","L",1.0,75.0,"m"],["ഗ്രാമപഞ്ചായത്ത് കെട്ടിടം നിർമ്മാണം","P",0,0,""],["കമ്മ്യൂണിറ്റി ഹാൾ നിർമ്മാണം","P",0,0,""],["ഗ്രാമീണ ആരോഗ്യ കേന്ദ്രം നിർമ്മാണം","P",0,0,""],["ഗ്രാമീണ ഗ്രന്ഥശാല കെട്ടിടം നിർമ്മാണം","P",0,0,""],["മൃഗാശുപത്രി നിർമ്മാണം","P",0,0,""],["ഗ്രാമപഞ്ചായത്ത് കെട്ടിടം അറ്റകുറ്റപ്പണി","P",0,0,""],["കമ്മ്യൂണിറ്റി ഹാൾ അറ്റകുറ്റപ്പണി","P",0,0,""],["ഗ്രാമീണ ആരോഗ്യ കേന്ദ്രം അറ്റകുറ്റപ്പണി","P",0,0,""],["ഗ്രാമീണ ഗ്രന്ഥശാല കെട്ടിടം അറ്റകുറ്റപ്പണി","P",0,0,""],["മൃഗാശുപത്രി അറ്റകുറ്റപ്പണി","P",0,0,""],["സർക്കാർ സ്കൂളിന് അടുക്കള ഷെഡ് നിർമ്മാണം","P",0,0,""],["സർക്കാർ സ്കൂളിന് ലബോറട്ടറി നിർമ്മാണം","P",0,0,""],["സർക്കാർ സ്കൂളിന് കളിസ്ഥലം നിർമ്മാണം","P",0,0,""],["സർക്കാർ സ്കൂളിന് ശുചിമുറി നിർമ്മാണം","P",0,0,""],["സർക്കാർ സ്കൂളിന് ലബോറട്ടറി അറ്റകുറ്റപ്പണി","P",0,0,""],["സർക്കാർ സ്കൂളിന് ശുചിമുറി അറ്റകുറ്റപ്പണി","P",0,0,""],["ശ്മശാനം (ക്രിമറ്റോറിയം) നിർമ്മാണം","P",0,0,""],["ശ്മശാനം നിർമ്മാണം","P",0,0,""],["ശ്മശാനം അറ്റകുറ്റപ്പണി","P",0,0,""],["ജൈവവള സംഭരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["ശുചിമുറി സമുച്ചയം നിർമ്മാണം","P",0,0,""],["കമ്പോസ്റ്റ് ശേഖരണ കുഴി നിർമ്മാണം","P",0,0,""],["കുടിവെള്ള പദ്ധതി (JJM) വിതരണ സംവിധാനം അറ്റകുറ്റപ്പണി","L",1.0,1000.0,"m"],["കുടിവെള്ള പദ്ധതി (JJM) സംഭരണി അറ്റകുറ്റപ്പണി","P",0,0,""],["മലിനജല സംസ്കരണ കുളം (3/5 കുളം) നിർമ്മാണം","P",0,0,""],["തിരശ്ചീന മലിനജല സംസ്കരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["പുനഃചംക്രമണ പ്ലാന്റ് (മാലിന്യത്തിൽ നിന്ന് സമ്പത്ത്) നിർമ്മാണം","P",0,0,""],["മാലിന്യം തരംതിരിക്കൽ ഷെഡ് നിർമ്മാണം","P",0,0,""],["സോക്ക് പിറ്റ് (മലിനജല കുഴി) നിർമ്മാണം","P",0,0,""],["ലംബ മലിനജല സംസ്കരണ യൂണിറ്റ് നിർമ്മാണം","P",0,0,""],["ശുചിമുറി സമുച്ചയം അറ്റകുറ്റപ്പണി","P",0,0,""],["പുനഃചംക്രമണ പ്ലാന്റ് അറ്റകുറ്റപ്പണി","P",0,0,""],["മാലിന്യം തരംതിരിക്കൽ ഷെഡ് അറ്റകുറ്റപ്പണി","P",0,0,""],["ബയോഗ്യാസ് പ്ലാന്റ് നിർമ്മാണം","P",0,0,""],["കന്നുകാലി വെള്ളത്തൊട്ടി നിർമ്മാണം","P",0,0,""],["സ്ഥാപനങ്ങളിൽ കോൺക്രീറ്റ് / പേവർ ബ്ലോക്ക് തറ നിർമ്മാണം","A",1.0,1500.0,"m²"],["പാർക്കിങ് ഷെഡ് നിർമ്മാണം","P",0,0,""],["ഗ്രാമീണ ബസ് സ്റ്റാൻഡ് നിർമ്മാണം","P",0,0,""],["ഗ്രാമീണ പാർക്ക് നിർമ്മാണം","P",0,0,""],["ഇരിപ്പിട പന്തൽ നിർമ്മാണം","P",0,0,""],["ഭൂഗർഭ തടയണ നിർമ്മാണം","P",0,0,""],["കല്ല് തടയണ അറ്റകുറ്റപ്പണി","P",0,0,""],["ചുള്ളിക്കമ്പ് തടയണ അറ്റകുറ്റപ്പണി","P",0,0,""],["മൺ തടയണ അറ്റകുറ്റപ്പണി","P",0,0,""],["ഗാബിയൻ തടയണ അറ്റകുറ്റപ്പണി","P",0,0,""],["ശാഖാ കനാൽ നിർമ്മാണം","L",1.0,3000.0,"m"],["പ്രധാന കനാൽ നിർമ്മാണം","L",1.0,1000.0,"m"],["കല്ല് തടയണ നിർമ്മാണം","P",0,0,""],["പ്രധാന വിതരണ കനാൽ നിർമ്മാണം","L",1.0,2000.0,"m"],["ചുള്ളിക്കമ്പ് തടയണ നിർമ്മാണം","P",0,0,""],["മൺ തടയണ നിർമ്മാണം","P",0,0,""],["കൽക്കെട്ട് തടയണ അറ്റകുറ്റപ്പണി","P",0,0,""],["ചെറിയ വിതരണ കനാൽ നിർമ്മാണം","L",1.0,3000.0,"m"],["നീർച്ചാലുകളും വയൽ ചാലുകളും നിർമ്മാണം","L",1.0,3000.0,"m"],["കനാൽ ലൈനിങ്","L",1.0,1500.0,"m"],["ശാഖാ കനാൽ അറ്റകുറ്റപ്പണി","L",1.0,3000.0,"m"],["പ്രധാന കനാൽ അറ്റകുറ്റപ്പണി","L",1.0,3000.0,"m"],["മൺ ചെറുതടയണ അറ്റകുറ്റപ്പണി","P",0,0,""],["പ്രധാന വിതരണ കനാൽ അറ്റകുറ്റപ്പണി","L",1.0,3000.0,"m"],["ഭൂഗർഭ തടയണ അറ്റകുറ്റപ്പണി","P",0,0,""],["ചെറിയ വിതരണ കനാൽ അറ്റകുറ്റപ്പണി","L",1.0,3000.0,"m"],["കല്ല് ചെറുതടയണ അറ്റകുറ്റപ്പണി","P",0,0,""],["നീർച്ചാലുകളും വയൽ ചാലുകളും അറ്റകുറ്റപ്പണി","L",1.0,3000.0,"m"],["കുഴൽക്കിണറിൽ മണൽ നിറച്ച ഭൂജല റീചാർജ് നിർമ്മാണം","P",0,0,""],["കിണറിൽ മണൽ നിറച്ച ഭൂജല റീചാർജ് നിർമ്മാണം","P",0,0,""],["നീരുറവ സംഭരണ അറ നിർമ്മാണം","P",0,0,""],["തുള്ളിനന ചാലുകൾ നിർമ്മാണം","A",0.1,25.0,"ha"],["വയലിലേക്കുള്ള ജലസേചന ചാലുകൾ നിർമ്മാണം","A",0.1,2.0,"ha"],["സ്പ്രിങ്ക്ലർ ജലസേചനം സ്ഥാപിക്കൽ","A",0.1,25.0,"ha"],["വയലിലേക്കുള്ള ജലസേചന ചാലുകൾ അറ്റകുറ്റപ്പണി","A",0.1,3.0,"ha"],["വെള്ളക്കെട്ടുള്ള ഭൂമിയിൽ നീർവാർച്ച പ്രവൃത്തി നിർമ്മാണം","A",0.1,7.5,"ha"],["കാർഷിക വനവൽക്കരണ തോട്ടം","A",0.1,25.0,"ha"],["ഉപയോഗശൂന്യമായ കുഴൽക്കിണറിന് അരിപ്പ അറ നിർമ്മാണം","P",0,0,""],["തരിശുഭൂമിയിൽ കാർഷിക വനവൽക്കരണ തോട്ടം","A",0.1,25.0,"ha"],["തീരത്ത് വനവൃക്ഷ തോട്ടം","A",0.1,25.0,"ha"],["തീരത്ത് വനവൃക്ഷങ്ങൾ നിരയായി നടൽ","L",0.1,1.5,"km"],["ജൈവ നീർവാർച്ച തോട്ടം","A",0.1,25.0,"ha"],["കൃഷിയിടത്തിൽ വനവൃക്ഷങ്ങൾ തോട്ടം","A",0.1,25.0,"ha"],["തുടർച്ചയായ കോണ്ടൂർ കിടങ്ങ് നിർമ്മാണം","A",0.1,4.0,"ha"],["റീചാർജ് ഷാഫ്റ്റോടു കൂടിയ അരിപ്പ കുളം നിർമ്മാണം","P",0,0,""],["ഇടവിട്ട കോണ്ടൂർ കിടങ്ങ് നിർമ്മാണം","A",0.1,6.0,"ha"],["വനവൃക്ഷങ്ങൾ നിരയായി നടൽ","L",0.1,1.5,"km"],["സ്ഥാപനങ്ങളിൽ മരം നടൽ","P",0,0,""],["മുള കൃഷി","A",0.1,3.75,"ha"],["കള്ളിച്ചെടി കൃഷി","A",0.1,7.5,"ha"],["കണ്ടൽ വച്ചുപിടിപ്പിക്കൽ","A",0.1,3.0,"ha"],["ചാലുകളിൽ ഇൻജക്ഷൻ കിണർ നിർമ്മാണം","P",0,0,""],["തരിശുഭൂമിയിൽ വനവൃക്ഷ തോട്ടം","A",0.1,25.0,"ha"],["മേൽക്കൂര മഴവെള്ള സംഭരണി നിർമ്മാണം","P",0,0,""],["ജലാശയങ്ങളിൽ ഇൻജക്ഷൻ കിണർ നിർമ്മാണം","P",0,0,""],["കിനിഞ്ഞിറങ്ങൽ കുളം (പെർകൊലേഷൻ ടാങ്ക്) നിർമ്മാണം","V",1.0,1500.0,"m³"],["മഴക്കുഴി (റീചാർജ് പിറ്റ്) നിർമ്മാണം","P",0,0,""],["റീചാർജ് ഷാഫ്റ്റ് നിർമ്മാണം","P",0,0,""],["മൺ ചെറുതടയണ നിർമ്മാണം","P",0,0,""],["ജലസംഭരണ കുളം നിർമ്മാണം","V",100.0,12000.0,"m³"],["കുളം പുനരുജ്ജീവനം","V",100.0,12000.0,"m³"],["പച്ചക്കറി പന്തൽ നിർമ്മാണം","A",0.1,4.0,"ha"],["പടവുകിണർ പുനരുജ്ജീവനം","V",100.0,2500.0,"m³"],["നീരുറവ സംഭരണ അറ അറ്റകുറ്റപ്പണി","P",0,0,""],["ഉപയോഗശൂന്യമായ കുഴൽക്കിണറിൽ അരിപ്പ അറ അറ്റകുറ്റപ്പണി","P",0,0,""],["ജലസേചന കിണർ അറ്റകുറ്റപ്പണി","P",0,0,""],["ജലസേചന കിണർ അറ്റകുറ്റപ്പണി (ഗ്രൂപ്പ്)","P",0,0,""],["പ്രളയജലം തിരിച്ചുവിടൽ ഓട നിർമ്മാണം","L",1.0,750.0,"m"],["പ്രളയ / തിരിച്ചുവിടൽ ചാൽ നിർമ്മാണം","L",1.0,750.0,"m"],["മഴവെള്ള ഓട നിർമ്മാണം","L",1.0,750.0,"m"],["പ്രളയജലം തിരിച്ചുവിടൽ ഓട അറ്റകുറ്റപ്പണി","L",1.0,750.0,"m"],["പ്രളയ / തിരിച്ചുവിടൽ ചാൽ അറ്റകുറ്റപ്പണി","L",1.0,1500.0,"m"],["ദുരന്താനന്തര പരിസ്ഥിതി പുനഃസ്ഥാപനത്തിന് മിയാവാക്കി വനം","A",0.1,25.0,"ha"],["റീചാർജ് ഷാഫ്റ്റോടു കൂടിയ അരിപ്പ കുളം അറ്റകുറ്റപ്പണി","P",0,0,""],["പുഴ, തോട്, നീർച്ചാലുകൾ പുനരുജ്ജീവനം","L",1.0,3000.0,"m"],["കൽക്കെട്ട് തടയുഭിത്തി നിർമ്മാണം","L",1.0,1000.0,"m"],["കൽക്കെട്ട് തടയുഭിത്തി അറ്റകുറ്റപ്പണി","L",1.0,1000.0,"m"],["വയൽ ചാലുകൾ നവീകരണം","A",0.1,2.0,"ha"],["ചാലുകളിൽ ഇൻജക്ഷൻ കിണർ അറ്റകുറ്റപ്പണി","P",0,0,""],["മഴവെള്ള ഓട അറ്റകുറ്റപ്പണി","L",1.0,750.0,"m"],["ജലസേചന കിണർ നിർമ്മാണം","P",0,0,""],["ജലസേചന കിണർ നിർമ്മാണം (ഗ്രൂപ്പ്)","P",0,0,""],["പുഷ്പകൃഷി","A",0.1,25.0,"ha"],["റബ്ബർ കൃഷി","A",0.1,25.0,"ha"],["തെങ്ങ് കൃഷി","A",0.1,7.5,"ha"],["ചൂൽപ്പുല്ല് കൃഷി","A",0.1,25.0,"ha"],["ഐസ് സ്തൂപ / കൃത്രിമ ഹിമാനി നിർമ്മാണം","P",0,0,""],["ജലാശയങ്ങളിൽ ഇൻജക്ഷൻ കിണർ അറ്റകുറ്റപ്പണി","P",0,0,""],["ഫലവൃക്ഷത്തോട്ടത്തിൽ മണ്ണ്-ഈർപ്പ സംരക്ഷണ കിടങ്ങ്","A",0.1,6.0,"ha"],["കിനിഞ്ഞിറങ്ങൽ കുളം (പെർകൊലേഷൻ ടാങ്ക്) അറ്റകുറ്റപ്പണി","V",1.0,600.0,"m³"],["മഴക്കുഴി (റീചാർജ് പിറ്റ്) അറ്റകുറ്റപ്പണി","P",0,0,""],["റീചാർജ് ഷാഫ്റ്റ് അറ്റകുറ്റപ്പണി","P",0,0,""],["കുഴൽക്കിണറിൽ മണൽ നിറച്ച ഭൂജല റീചാർജ് അറ്റകുറ്റപ്പണി","P",0,0,""],["കിണറിൽ മണൽ നിറച്ച ഭൂജല റീചാർജ് അറ്റകുറ്റപ്പണി","P",0,0,""],["പരമ്പരാഗത ജലാശയങ്ങൾ അറ്റകുറ്റപ്പണി","V",1.0,1500.0,"m³"],["ജലസംഭരണ കുളം അറ്റകുറ്റപ്പണി","V",100.0,6000.0,"m³"],["വെള്ളക്കെട്ടുള്ള ഭൂമി വികസനം","A",0.1,5.0,"ha"],["പാതയോര മരം നടൽ","L",0.1,6.0,"km"],["ഗാബിയൻ തടയണ നിർമ്മാണം","P",0,0,""],["കനാൽ കരയിൽ മരങ്ങൾ നിരയായി നടൽ","L",0.1,6.0,"km"],["തീരപ്രദേശത്ത് മരം നടൽ","A",0.1,7.5,"ha"],["മേൽക്കൂര മഴവെള്ള സംഭരണി അറ്റകുറ്റപ്പണി","P",0,0,""],["കൽക്കെട്ട് തടയണ നിർമ്മാണം","P",0,0,""],["കല്ല് ചെറുതടയണ നിർമ്മാണം","P",0,0,""]].map(a => ({ n: a[0], k: a[1], min: a[2], max: a[3], u: a[4] }));
+let pubRefSpec = null;
+const UNIT_MAP = { m: 'മീറ്റർ', km: 'കിലോമീറ്റർ', ha: 'ഹെക്ടർ', 'm²': 'ചതുരശ്ര മീറ്റർ', 'm³': 'ഘന മീറ്റർ', plants: 'എണ്ണം' };
+const KIND_TXT = { P: 'ഒരു സ്ഥലം', L: 'നീളം (വര)', A: 'വിസ്തീർണം', V: 'വിസ്തീർണവും ആഴവും', N: 'സ്ഥലവും എണ്ണവും' };
+const fmtN = n => n.toLocaleString('en-IN');
+function specText(w) { return KIND_TXT[w.k] + (w.max ? ', ' + fmtN(w.min) + ' – ' + fmtN(w.max) + ' ' + (w.u === 'plants' ? 'എണ്ണം' : w.u) : ''); }
+const MAIN_RULES = [
+  [/സ്റ്റെബിലൈസേഷൻ കുളം|മലിനജല|സോക്ക് പിറ്റ്|കമ്പോസ്റ്റ്|ശുചിമുറി സമുച്ചയം|ബയോഗ്യാസ്|പുനഃചംക്രമണ|തരംതിരിക്കൽ|ജൈവവള|ദ്രവമാലിന്യ|തണ്ണീർത്തടം/, 'ശുചിത്വം / മാലിന്യ സംസ്കരണം'],
+  [/അങ്കണവാടി|സർക്കാർ സ്കൂൾ|സർക്കാർ സ്ഥാപന|സർക്കാർ കെട്ടിട|ഹോസ്റ്റൽ/, 'ഗവൺമെന്റ് സ്ഥാപനങ്ങൾ'],
+  [/തടയണ ബണ്ട്|സ്പർ|സംരക്ഷണഭിത്തി|സംരക്ഷണ ഭിത്തി|ബണ്ട്|ചുഴലിക്കാറ്റ്|പ്രളയ|ദുരന്താനന്തര|മൃഗ പ്രതിരോധ|ഫയർ|തീ തടയൽ|ഇന്ധന ബഫർ|ഐസ് സ്തൂപ|തടയുഭിത്തി/, 'ദുരന്ത ലഘൂകരണം'],
+  [/തടയണ/, 'തടയണകൾ'],
+  [/കനാൽ|ജലസേചന|തുള്ളിനന|സ്പ്രിങ്ക്ലർ/, 'കനാൽ / ജലസേചനം'],
+  [/മഴക്കുഴി|റീചാർജ്|ഇൻജക്ഷൻ|മഴവെള്ള സംഭരണി|കിനിഞ്ഞിറങ്ങൽ|ജലസംഭരണ|പടവുകിണർ|നീരുറവ|കുളം പുനരുജ്ജീവനം|പരമ്പരാഗത ജലാശയ|കുഴൽക്കിണർ|ടാങ്ക|അരിപ്പ/, 'ഭൂജല റീചാർജ് / ജലസംഭരണം'],
+  [/കോണ്ടൂർ|തട്ടുതിരിക്കൽ|നീർവാർച്ച|ഈർപ്പ|വെള്ളക്കെട്ടുള്ള/, 'മണ്ണ് - ജല സംരക്ഷണം'],
+  [/മത്സ്യ|ജലകൃഷി|ചെമ്മീൻ|ഞണ്ട്|മുത്തുകൃഷി|തൊഴുത്ത്|ആട്ടിൻകൂട്|പന്നിക്കൂട്|കോഴിക്കൂട്|പാൽ|വെള്ളത്തൊട്ടി|കാലിത്തീറ്റ|തീറ്റപ്പുൽ|അസോള/, 'മൃഗസംരക്ഷണം / മത്സ്യകൃഷി'],
+  [/വനവൃക്ഷ|വനവൽക്കരണ|കണ്ടൽ|മുള കൃഷി|കള്ളിച്ചെടി|മിയാവാക്കി|മരം നടൽ|നിരയായി നടൽ|കാറ്റുമറ/, 'വനവൽക്കരണം / മരം നടൽ'],
+  [/ഫലവൃക്ഷ|ഔഷധവൃക്ഷ|കാപ്പി|തേയില|പട്ടുനൂൽ|റബ്ബർ|തെങ്ങ്|പുഷ്പ|നഴ്സറി|അടുക്കളത്തോട്ടം|ചൂൽപ്പുല്ല്|പച്ചക്കറി/, 'തോട്ടവിള / നഴ്സറി'],
+  [/റോഡ്|നടപ്പാത|നടപ്പാല/, 'ഗ്രാമീണ റോഡുകളുടെ നിർമാണം'],
+  [/കലുങ്ക്|നീർവാർച്ച നിർമ്മിതി/, 'കലുങ്ക് / ക്രോസ് ഡ്രെയിനേജ് സംവിധാനങ്ങൾ'],
+  [/ഓട/, 'ഡ്രെയിനേജ് / ഓട നിർമാണം'],
+  [/സോളാർ തെരുവ/, 'സോളാർ തെരുവ് വിളക്ക് സ്ഥാപിക്കൽ'],
+  [/കൈവരി/, 'ചെരിവുള്ള റോഡുകളിൽ ഗാർഡ് റെയിൽ'],
+  [/JJM/, 'JJM കുടിവെള്ള പദ്ധതി അറ്റകുറ്റപ്പണി'],
+  [/പാർക്കിങ്|ബസ് സ്റ്റാൻഡ്|പാർക്ക്|ഇരിപ്പിട/, 'ഗ്രാമീണ പാർക്ക് / ബസ് സ്റ്റാൻഡ് / ഇരിപ്പിട പന്തൽ'],
+  [/ഗ്രാമപഞ്ചായത്ത് കെട്ടിടം|കമ്മ്യൂണിറ്റി ഹാൾ|ആരോഗ്യ|ഗ്രന്ഥശാല|മൃഗാശുപത്രി|ശ്മശാനം|യുവജന|CSC|ഇക്കോ ഹട്ട്|കുടിവെള്ള കിയോസ്ക്|കടവ്|വിത്ത് ബാങ്ക്|ഭിന്നശേഷി|ചുറ്റുമതിൽ|തറ നിർമ്മാണം|അഭയകേന്ദ്രം/, 'പൊതു കെട്ടിടങ്ങളും സൗകര്യങ്ങളും'],
+  [/ഷീ മാർട്ട്|ചന്ത|ശീതീകരണ|സംഭരണ കെട്ടിടം|വർക്ക് ഷെഡ്|CLF|ഫെഡറേഷൻ|സ്വയം സഹായ|പരിശീലന|സംസ്കരണ യൂണിറ്റ്|പോളിഹൗസ്|കൂൺ|കരകൗശല|കാർഷിക തറ|ഉയർത്തിയ തറ|മീൻ ഉണക്കൽ|നിർമ്മാണ സാമഗ്രി|സംയോജിത|മിൽ|ജൈവ പാത്ര|ഷെഡ്/, 'ഉപജീവനം - കെട്ടിടങ്ങളും യൂണിറ്റുകളും'],
+  [/പുഴ|തോട്|നീർച്ചാൽ|ചാലുകൾ|ചാൽ/, 'തോടുകളും നീർച്ചാലുകളും'],
+  [/കുളം/, 'ഭൂജല റീചാർജ് / ജലസംഭരണം']
+];
+function wpMain(n) { const r = MAIN_RULES.find(x => x[0].test(n)); return r ? r[1] : 'മറ്റു പൊതു പ്രവർത്തികൾ'; }
+function wpQtyGrid() { return document.getElementById('pubQty').closest('.grid'); }
+function wpUi() {
+  const g = wpQtyGrid(), w = pubRefSpec;
+  g.hidden = !!(w && w.k === 'P');
+  g.style.display = g.hidden ? 'none' : '';
+  document.getElementById('wpSel').textContent = w ? '✔ ' + w.n + ' · ' + specText(w) + (w.k === 'P' ? ' · ഒരു ലൊക്കേഷൻ മാത്രം മതി' : '') : '';
+  togglePath(); qtyHint();
+}
+function wpApply(w) {
+  pubRefSpec = w;
+  const $ = id => document.getElementById(id);
+  const m = $('pubMainCategory'); m.value = wpMain(w.n); updateSubCategories();
+  $('pubWorkName').value = w.n.replace(/ \(ഗ്രൂപ്പ്\)$/, '');
+  $('pubWorkType').value = /അറ്റകുറ്റപ്പണി/.test(w.n) ? 'അറ്റകുറ്റപ്പണി' : 'നിർമാണം';
+  $('pubUnit').value = w.k === 'P' ? 'എണ്ണം' : UNIT_MAP[w.u] || 'എണ്ണം';
+  $('pubQty').value = w.k === 'P' ? '1' : '';
+  pathPts = []; pathTarget = 2; $('pathDepth').value = '';
+  document.querySelectorAll('.field-error').forEach(e => e.classList.remove('field-error'));
+  wpUi();
+}
+document.addEventListener('DOMContentLoaded', () => { const m = document.getElementById('pubMainCategory'); m && m.addEventListener('change', e => { if (pubRefSpec) { wpClear(); togglePath(); } }); });
+function wpClear() { pubRefSpec = null; const g = wpQtyGrid(); if (g) { g.hidden = false; g.style.display = ''; } const s = document.getElementById('wpSel'); if (s) s.textContent = ''; }
+function wpRestore(r) {
+  pubRefSpec = (r && r.refWork) ? WORKS_REF.find(w => w.n.replace(/ \(ഗ്രൂപ്പ്\)$/, '') === r.refWork || w.n === r.refWork) || null : null;
+  const g = wpQtyGrid(); g.hidden = !!(pubRefSpec && pubRefSpec.k === 'P'); g.style.display = g.hidden ? 'none' : '';
+  const s = document.getElementById('wpSel'); if (s) s.textContent = pubRefSpec ? '✔ ' + pubRefSpec.n + ' · ' + specText(pubRefSpec) : '';
+  togglePath(); qtyHint();
+}
+{
+  const _pm = pathMode;
+  pathMode = function () {
+    if (pubRefSpec) return pubRefSpec.k === 'L' ? 'line' : (pubRefSpec.k === 'A' || pubRefSpec.k === 'V') ? 'area' : '';
+    const u = document.getElementById('pubUnit').value;
+    return u === 'കിലോമീറ്റർ' ? 'line' : u === 'ഹെക്ടർ' ? 'area' : _pm();
+  };
+  const _ql = qtyLimit;
+  qtyLimit = function () {
+    if (pubRefSpec && pubRefSpec.max && document.getElementById('pubUnit').value === (UNIT_MAP[pubRefSpec.u] || '')) return [null, UNIT_MAP[pubRefSpec.u], pubRefSpec.min, pubRefSpec.max];
+    return pubRefSpec ? null : _ql();
+  };
+  const _us = unitShort;
+  unitShort = u => u === 'കിലോമീറ്റർ' ? 'km' : u === 'ഹെക്ടർ' ? 'ha' : u === 'എണ്ണം' ? 'എണ്ണം' : _us(u);
+}
+</script>
+
+<script>
+// ===== individual benefits: one at a time (pick -> details -> summary), earlier picks cannot be chosen again =====
+const IND_MEASURED = [["നിരപ്പായ തട്ടുതിരിക്കൽ നിർമ്മാണം",0.1,2.0,"ha"],["മലഞ്ചെരിവിൽ തട്ടുതിരിക്കൽ നിർമ്മാണം",0.1,2.0,"ha"],["കൽക്കെട്ട് ബണ്ട് നിർമ്മാണം",1.0,60.0,"m"],["ആർസിസി സംരക്ഷണഭിത്തി / ബണ്ട് നിർമ്മാണം",1.0,60.0,"m"],["കൃഷിയിടത്തിൽ ഔഷധവൃക്ഷങ്ങൾ തോട്ടം",0.1,2.0,"ha"],["ഫലവൃക്ഷങ്ങൾ നിരയായി നടൽ",0.1,1.0,"km"],["തരിശുഭൂമിയിൽ കാപ്പി കൃഷി",0.1,2.0,"ha"],["തരിശുഭൂമിയിൽ തേയില കൃഷി",0.1,2.0,"ha"],["കൃഷിയിടത്തിൽ ഫലവൃക്ഷങ്ങൾ തോട്ടം",0.1,2.0,"ha"],["കൃഷിയിടത്തിൽ പട്ടുനൂൽ കൃഷിക്കുള്ള മരങ്ങൾ തോട്ടം",0.1,2.0,"ha"],["മുത്തുകൃഷിക്കുള്ള ജലകൃഷി സംവിധാനം നിർമ്മാണം",100.0,1500.0,"m³"],["തീറ്റപ്പുൽ കൃഷി",0.1,5.0,"ha"],["കൃഷിക്കുളം നിർമ്മാണം",100.0,1000.0,"m³"],["ജൈവ നീർവാർച്ച തോട്ടം",0.1,2.0,"ha"],["കൃഷിയിടത്തിൽ വനവൃക്ഷങ്ങൾ തോട്ടം",0.1,2.0,"ha"],["വനവൃക്ഷങ്ങൾ നിരയായി നടൽ",0.1,1.0,"km"],["കാർഷിക വനവൽക്കരണ തോട്ടം",0.1,2.0,"ha"],["ഇടവിട്ട കോണ്ടൂർ കിടങ്ങ് നിർമ്മാണം",0.1,2.0,"ha"],["പച്ചക്കറി പന്തൽ നിർമ്മാണം",0.1,0.4,"ha"],["മുള കൃഷി",0.1,2.0,"ha"],["കള്ളിച്ചെടി കൃഷി",0.1,2.0,"ha"],["തുള്ളിനന ചാലുകൾ നിർമ്മാണം",0.1,2.0,"ha"],["സ്പ്രിങ്ക്ലർ ജലസേചനം സ്ഥാപിക്കൽ",0.1,25.0,"ha"],["പുഷ്പകൃഷി",0.1,2.0,"ha"],["റബ്ബർ കൃഷി",0.1,2.5,"ha"],["തെങ്ങ് കൃഷി",0.1,2.0,"ha"],["ഫലവൃക്ഷത്തോട്ടത്തിൽ മണ്ണ്-ഈർപ്പ സംരക്ഷണ കിടങ്ങ്",0.1,2.0,"ha"],["വെള്ളക്കെട്ടുള്ള ഭൂമിയിൽ നീർവാർച്ച പ്രവൃത്തി നിർമ്മാണം",0.1,1.0,"ha"]].map(a => ({ n: a[0], min: a[1], max: a[2], u: a[3] }));
+let imRows = []; // [{w, q, pts, target, on, depth, done}]
+let ibSel = null, ibV = 'pick'; // ibSel: {g:name} or {w:index} while a benefit is being filled
+const imRow = w => imRows.find(r => r.w === w);
+const imMode = w => (IND_MEASURED[w].u === 'm' || IND_MEASURED[w].u === 'km') ? 'line' : 'area';
+const ibChecks = () => [...document.querySelectorAll('input[name=indBenefits]')];
+function ibCount() { return ibChecks().filter(c => c.checked).length + imRows.filter(r => r.done).length; }
+function ibPending() { return ibSel !== null; }
+function imBenefitTexts() { return imRows.filter(r => r.done).map(r => IND_MEASURED[r.w].n + ' (' + r.q.trim() + ' ' + IND_MEASURED[r.w].u + ')'); }
+function imData() { return imRows.filter(r => r.done).map(r => ({ n: IND_MEASURED[r.w].n, qty: r.q.trim(), unit: IND_MEASURED[r.w].u, points: r.pts.slice(), pathKind: r.on && r.pts.length ? imMode(r.w) : '', depth: r.depth || '' })); }
+function imMk(w, o) {
+  const r = Object.assign({ w, q: '', pts: [], target: imMode(w) === 'area' ? 3 : 2, on: true, depth: '', done: false }, o || {});
+  imRows.push(r);
+  PP['im' + w] = { cards: 'imCards' + w, illu: 'imIllu' + w, get: () => r.pts, set: a => { r.pts = a; }, tgt: () => r.target, setT: v => { r.target = v; }, mode: () => r.on ? imMode(w) : '', min: () => imMode(w) === 'area' ? 3 : 2, loc: 'indLocation', link: 'indMapLink', slots: [], d: '', sig: '' };
+  return r;
+}
+function imReset() { imRows.forEach(r => delete PP['im' + r.w]); imRows = []; ibSel = null; imRender(); setTimeout(ibRefresh, 0); }
+function imRestore(list) {
+  imRows.forEach(r => delete PP['im' + r.w]); imRows = []; ibSel = null;
+  (Array.isArray(list) ? list : []).forEach(m => {
+    const w = IND_MEASURED.findIndex(x => x.n === m.n); if (w < 0) return;
+    const pts = Array.isArray(m.points) ? m.points.slice() : [];
+    imMk(w, { q: String(m.qty || ''), pts, on: true, target: Math.max(imMode(w) === 'area' ? 3 : 2, pts.length), depth: String(m.depth || ''), done: true });
+  });
+  imRender(); ibRefresh();
+}
+function imPathToggle(w) { const r = imRow(w); r.on = true; if (r.on) r.target = Math.max(r.target, imMode(w) === 'area' ? 3 : 2, r.pts.length); imRenderRow(w); }
+function imRenderRow(w) {
+  const r = imRow(w), item = document.getElementById('imItem' + w); if (!item) return;
+  item.classList.toggle('on', !!r);
+  item.querySelector('.im-body').hidden = !r;
+  if (!r) return;
+  const k = 'im' + w, box = document.getElementById('imPath' + w);
+  box.hidden = !r.on;
+  r.on = true; box.hidden = false;
+  document.getElementById('imPT' + w).hidden = true;
+  if (!r.on) return;
+  ppSync(k);
+  const area = imMode(w) === 'area';
+  document.getElementById('imN' + w).textContent = Math.min(10, Math.max(r.target, area ? 3 : 2, r.pts.length));
+  document.getElementById('imHelp' + w).textContent = area ? 'ഓരോ മൂലയിലും നിന്ന് ഒരു തവണ അടയാളപ്പെടുത്തുക (കുറഞ്ഞത് 3).' : 'തുടക്കം, വളവുകൾ, അവസാനം എന്നിവ അടയാളപ്പെടുത്തുക.';
+  document.getElementById('imDW' + w).hidden = IND_MEASURED[w].u !== 'm³';
+  const f = PP[k].slots.filter(Boolean), out = document.getElementById('imM' + w), u = IND_MEASURED[w].u;
+  let v = null, txt = '';
+  if (area) {
+    if (f.length < 3) txt = f.length ? f.length + ' പോയിന്റ്. കുറഞ്ഞത് 3 മൂല വേണം.' : '';
+    else { const a = pathArea(f); txt = `വിസ്തീർണം ≈ ${Math.round(a)} ചതുരശ്ര മീറ്റർ (${(a / 10000).toFixed(2)} ha)`;
+      if (u === 'ha') v = (a / 10000).toFixed(2);
+      else if (u === 'm³') { const d = parseFloat(r.depth) || 0; if (d > 0) { v = Math.round(a * d); txt += ` · വ്യാപ്തം ≈ ${v} ഘന മീറ്റർ`; } else txt += ' · ആഴം നൽകുക'; } }
+  } else if (f.length > 1) { const m = pathMeters(f); txt = `ഏകദേശ നീളം ≈ ${m} മീറ്റർ`; v = u === 'km' ? (m / 1000).toFixed(2) : m; }
+  out.innerHTML = escapeHtml(txt) + (v !== null ? ` <button type="button" class="vx-ph" onclick="imUse(${w},'${v}')">അളവായി ചേർക്കുക</button>` : '');
+  ppDraw(k);
+}
+function imUse(w, v) { const r = imRow(w); r.q = String(v); document.getElementById('imQ' + w).value = r.q; document.getElementById('imQ' + w).classList.remove('field-error'); showToast('അളവ് ചേർത്തു: ' + v + ' ' + IND_MEASURED[w].u); }
+function imRender() {
+  IND_MEASURED.forEach((_, w) => {
+    const r = imRow(w), q = document.getElementById('imQ' + w); if (!q) return;
+    if (r) { q.value = r.q; document.getElementById('imD' + w).value = r.depth; }
+    document.getElementById('imItem' + w).style.display = r && !r.done && ibSel && ibSel.w === w ? '' : 'none';
+    imRenderRow(w);
+  });
+  if (typeof updateBenefitCount === 'function') updateBenefitCount();
+}
+// ---- the three screens ----
+function ibView(v) {
+  ibV = v;
+  ['pick', 'edit', 'sum'].forEach(x => { const e = document.getElementById('ib' + x[0].toUpperCase() + x.slice(1)); if (e) e.hidden = x !== v; });
+  if (v === 'pick') ibPickRender();
+  if (v === 'sum') ibSumRender();
+  if (v === 'edit') ibEditRender();
+}
+function ibRefresh() {
+  imRows = imRows.filter(r => { if (!r.done) delete PP['im' + r.w]; return r.done; });
+  ibSel = null; imRender();
+  ibView(ibCount() > 0 ? 'sum' : 'pick');
+}
+function ibUsed(name) { return ibChecks().some(c => c.checked && c.value === name) || imRows.some(r => r.done && IND_MEASURED[r.w].n === name); }
+function ibPickRender() {
+  const q = (document.getElementById('ibSearch').value || '').trim().toLowerCase();
+  const item = (name, tag, call) => { const used = ibUsed(name); return `<button type="button" ${used ? 'disabled' : `onclick="${call}"`}><span>${escapeHtml(name)}</span><small>${used ? '✓ ചേർത്തു' : tag}</small></button>`; };
+  const m = IND_MEASURED.map((x, w) => ({ n: x.n, h: item(x.n, fmtN(x.min) + '–' + fmtN(x.max) + ' ' + x.u, `ibChoose(${w},-1)`) })).filter(x => !q || x.n.toLowerCase().includes(q));
+  const g = ibChecks().map((c, i) => ({ n: c.value, h: item(c.value, '', `ibChoose(-1,${i})`) })).filter(x => !q || x.n.toLowerCase().includes(q));
+  document.getElementById('ibPickList').innerHTML = (m.length ? '<h4>അളവ് ആവശ്യമുള്ളവ</h4>' + m.map(x => x.h).join('') : '') + (g.length ? '<h4>മറ്റ് ആനുകൂല്യങ്ങൾ</h4>' + g.map(x => x.h).join('') : '') || '<p class="p-3 text-xs text-gray-500">ഒന്നും കണ്ടില്ല.</p>';
+  document.getElementById('ibBackSum').hidden = ibCount() === 0;
+  document.getElementById('ibPickTitle').textContent = ibCount() ? 'അടുത്ത ആനുകൂല്യം തിരഞ്ഞെടുക്കുക (' + ibCount() + ' ചേർത്തു)' : 'ഒരു ആനുകൂല്യം തിരഞ്ഞെടുക്കുക';
+}
+function ibChoose(w, ci) {
+  if (w >= 0) { ibSel = { w }; if (!imRow(w)) imMk(w); imRender(); ibView('edit'); const el = document.getElementById('imQ' + w); if (el) el.focus(); }
+  else { const c = ibChecks()[ci]; if (c.checked) return; c.checked = true; updateBenefitCount(); ibView('sum'); showToast('ചേർത്തു: ' + c.value); }
+}
+function ibEditRender() {
+  const w = ibSel.w; document.getElementById('ibEditTitle').textContent = IND_MEASURED[w].n;
+  document.getElementById('imItem' + w).style.display = '';
+}
+function ibCancel() { if (ibSel && ibSel.w !== undefined) { delete PP['im' + ibSel.w]; imRows = imRows.filter(r => r.w !== ibSel.w); } ibSel = null; imRender(); ibView(ibCount() ? 'sum' : 'pick'); }
+function ibCommit() {
+  const w = ibSel.w, r = imRow(w), el = document.getElementById('imQ' + w), x = Number(el.value.trim()), d = IND_MEASURED[w];
+  const need = imMode(w) === 'area' ? 3 : 2;
+  if (!el.value.trim() || !(x >= d.min && x <= d.max)) { el.classList.add('field-error'); el.scrollIntoView({ block: 'center' }); return showToast('അളവ് ' + fmtN(d.min) + '–' + fmtN(d.max) + ' ' + d.u + ' ഇടയിൽ നൽകുക.', true); }
+  if (r.pts.length < need) { const b = document.getElementById('imPath' + w); b.scrollIntoView({ block: 'center' }); return showToast((need === 3 ? 'ഭൂമിയുടെ അതിര്: കുറഞ്ഞത് 3 മൂലകൾ' : 'പാത: കുറഞ്ഞത് 2 പോയിന്റ്') + ' പ്രവൃത്തി ആവശ്യമുള്ള സ്ഥലത്തു നിന്ന് ലൊക്കേഷൻ എടുത്ത് രേഖപ്പെടുത്തുക.', true); }
+  r.done = true; ibSel = null; imRender(); ibView('sum'); showToast('ചേർത്തു: ' + d.n);
+}
+function ibRemove(kind, key) {
+  if (kind === 'm') { delete PP['im' + key]; imRows = imRows.filter(r => r.w !== key); } else { const c = ibChecks()[key]; if (c) c.checked = false; }
+  updateBenefitCount(); imRender(); ibView(ibCount() ? 'sum' : 'pick');
+}
+function ibSumRender() {
+  const rows = [];
+  imRows.filter(r => r.done).forEach(r => { const d = IND_MEASURED[r.w]; rows.push(`<div class="pp-card ok"><div class="pp-h"><span style="flex:1">${escapeHtml(d.n)}</span><button type="button" onclick="ibRemove('m',${r.w})" style="font-size:18px;padding:0 6px">✕</button></div><div class="text-xs text-gray-600 mt-1">${escapeHtml(r.q)} ${d.u}${r.pts.length ? ' · ' + r.pts.length + ' പോയിന്റ്' + (r.on ? '' : '') : ''}</div></div>`); });
+  ibChecks().forEach((c, i) => { if (c.checked) rows.push(`<div class="pp-card ok"><div class="pp-h"><span style="flex:1">${escapeHtml(c.value)}</span><button type="button" onclick="ibRemove('g',${i})" style="font-size:18px;padding:0 6px">✕</button></div></div>`); });
+  document.getElementById('ibSumList').innerHTML = rows.join('');
+  document.getElementById('ibSumTitle').textContent = 'തിരഞ്ഞെടുത്ത ആനുകൂല്യങ്ങൾ (' + ibCount() + ')';
+}
+function ibNext() { if (ibPending() || ibCount() === 0) return; wizGo('ind', 2); }
+{
+  const _wg = wizGo;
+  wizGo = function (p, n, q) { _wg(p, n, q); if (p === 'ind' && WIZ.ind && WIZ.ind.i === 1) { WIZ.ind.nav.querySelector('.wz-next').hidden = true; ibRefreshLight(); } };
+}
+function ibRefreshLight() { if (!ibSel) ibView(ibCount() ? (ibV === 'pick' ? 'pick' : 'sum') : 'pick'); }
+document.addEventListener('DOMContentLoaded', () => {
+  const grid = document.getElementById('benefitsCheckboxGrid'); if (!grid) return;
+  const wrap = document.createElement('div'); wrap.id = 'ibWrap';
+  wrap.innerHTML = `
+  <div id="ibPick"><div id="ibPickTitle" class="text-sm font-bold text-sky-900 mb-1"></div>
+    <input id="ibSearch" type="search" placeholder="🔍 തിരയുക (ഉദാ: കിണർ, തെങ്ങ്, തൊഴുത്ത്)" autocomplete="off" oninput="ibPickRender()" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 text-sm" />
+    <div class="ib-pick" id="ibPickList"></div>
+    <button type="button" id="ibBackSum" class="ib-btn ib-sec" onclick="ibView('sum')" hidden>← ചേർത്തവയിലേക്ക് മടങ്ങുക</button></div>
+  <div id="ibEdit" hidden><div class="text-xs text-gray-500">ആനുകൂല്യം</div><div id="ibEditTitle" class="text-base font-bold text-gray-900 mb-2"></div>
+    <div id="imStore"></div>
+    <button type="button" class="ib-btn ib-pri" onclick="ibCommit()">✔ ആനുകൂല്യം ചേർക്കുക</button>
+    <button type="button" class="ib-btn ib-sec" onclick="ibCancel()">റദ്ദാക്കുക</button></div>
+  <div id="ibSum" hidden><div id="ibSumTitle" class="text-sm font-bold text-sky-900"></div><div id="ibSumList"></div>
+    <button type="button" class="ib-btn ib-sec" onclick="ibView('pick')">➕ മറ്റൊരു ആനുകൂല്യം ചേർക്കുക</button>
+    <button type="button" class="ib-btn ib-pri" onclick="ibNext()">തുടരുക: സ്ഥലം →</button></div>`;
+  grid.style.display = 'none';
+  grid.parentElement.appendChild(wrap);
+  document.getElementById('imStore').innerHTML = IND_MEASURED.map((x, w) => `<div class="im-item" id="imItem${w}" style="display:none">
+      <button type="button" class="im-head"><span class="im-chk"></span><span>${escapeHtml(x.n)}</span></button>
+      <div class="im-body" hidden>
+        <div class="text-xs font-semibold text-gray-800 mb-1">അളവ് (നിർബന്ധം)</div>
+        <div style="display:flex;gap:8px;align-items:center"><input id="imQ${w}" type="number" inputmode="decimal" min="0" step="any" placeholder="അളവ് *" oninput="imRow(${w}).q=this.value;this.classList.remove('field-error')" class="pp-in" style="margin:0;flex:1;border-style:solid"><b>${x.u}</b></div>
+        <div class="text-[11px] text-emerald-700 font-semibold mt-1">അനുവദനീയം ${fmtN(x.min)} – ${fmtN(x.max)} ${x.u}</div>
+        <div id="imM${w}" class="text-xs font-semibold text-civic-800 mt-2"></div>
+        <button type="button" id="imPT${w}" class="vx-addphoto mt-2" style="width:100%" onclick="imPathToggle(${w})"></button>
+        <div class="im-path" id="imPath${w}" hidden>
+          <div class="text-sm font-bold text-gray-900 mb-1">🧭 ${imMode(w) === 'area' ? 'ഭൂമിയുടെ അതിര്' : 'പാത'} രേഖപ്പെടുത്തുക <span style="color:#dc2626">* നിർബന്ധം</span></div>
+          <p class="text-xs font-semibold text-red-700 mb-1">പ്രവൃത്തി ആവശ്യമുള്ള സ്ഥലത്ത് നിന്ന് ലൊക്കേഷൻ എടുക്കണം.</p>
+          <p id="imHelp${w}" class="text-xs text-gray-600 mb-2"></p>
+          <div class="flex items-center gap-2 mb-2"><span class="text-xs font-semibold text-gray-800">എത്ര സ്ഥാനങ്ങൾ?</span>
+            <button type="button" class="vx-stp" onclick="ppStep('im${w}',-1)">−</button><b id="imN${w}" class="text-base w-6 text-center">2</b><button type="button" class="vx-stp" onclick="ppStep('im${w}',1)">+</button></div>
+          <div id="imDW${w}" class="mb-2" hidden><label class="text-xs font-semibold text-gray-800">ആഴം (മീറ്റർ)</label> <input type="number" id="imD${w}" min="0" step="any" placeholder="ഉദാ: 2" oninput="imRow(${w}).depth=this.value;imRenderRow(${w})" class="px-3 py-1.5 rounded-lg border border-gray-300 text-sm w-28"></div>
+          <div id="imIllu${w}"></div><div id="imCards${w}"></div>
+        </div>
+      </div></div>`).join('');
+  document.querySelectorAll('.ben-search').forEach(e => e.style.display = 'none');
+  imRender(); ibView('pick');
+});
 </script>
 </body>
 </html>

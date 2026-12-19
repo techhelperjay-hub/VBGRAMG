@@ -843,8 +843,9 @@
       </div>
       <h3 class="text-center text-base font-bold text-gray-900">എല്ലാ ഡാറ്റയും മായ്ക്കണമോ?</h3>
       <p class="text-center text-xs text-gray-600 mt-1.5 leading-relaxed">
-        ശേഖരിച്ച എല്ലാ വ്യക്തിഗത അപേക്ഷകളും പൊതു പ്രവൃത്തികളും ഈ ബ്രൗസറിൽ നിന്ന് ശാശ്വതമായി നീക്കം ചെയ്യപ്പെടും. ദയവായി ആദ്യം CSV ഡൗൺലോഡ് ചെയ്ത് സൂക്ഷിക്കുക.
+        ഈ ഫോണിലെ / ബ്രൗസറിലെ ഡാറ്റ മാത്രമാണ് മായ്ക്കുന്നത്. സെർവറിൽ (Supabase) ഇതിനകം അയച്ച എൻട്രികൾ മായില്ല.
       </p>
+      <p id="clearWarn" class="hidden text-center text-xs font-bold text-red-700 bg-red-50 rounded-lg p-2 mt-2 leading-relaxed"></p>
       <div class="mt-5 grid grid-cols-2 gap-2.5">
         <button onclick="closeClearModal()"
           class="py-2.5 rounded-xl border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition">
@@ -1098,9 +1099,8 @@
 
       // Initial render
       renderTables();
-      sync();
-      window.addEventListener('online', sync);
-      setInterval(sync, 60000);
+      scheduleSync(0);
+      window.addEventListener('online', () => { syncFails = 0; scheduleSync(0); });
     });
 
     // ==================== STORAGE HELPERS ====================
@@ -1366,10 +1366,17 @@
     }
 
     let syncing = false, syncAgain = false;
+    function pendingTotal() { return localGet(LS_IND_KEY).length + localGet(LS_PUB_KEY).length; }
+    // retry with growing delay: 1, 2, 4, 8, 15 minutes after failures; 1 minute while healthy
+    let syncFails = 0, syncTimer = null;
+    function scheduleSync(ms) {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(async () => { await sync(); scheduleSync(Math.min(60000 * Math.pow(2, syncFails), 900000)); }, ms);
+    }
     async function sync() {
       if (syncing) { syncAgain = true; return; }
       syncing = true;
-      let rejected = 0;
+      let rejected = 0, failed = false;
       try {
         for (const key of [LS_IND_KEY, LS_PUB_KEY]) {
           let rows = localGet(key);
@@ -1395,7 +1402,8 @@
         const c = await api('/rest/v1/kavanur_vgpp_counts?select=ward,total');
         if (c.ok) localStorage.setItem(LS_COUNTS_KEY, JSON.stringify(await c.json()));
         if (unlocked) await loadServer();
-      } catch (e) { /* offline: entries stay on the phone and retry later */ }
+      } catch (e) { failed = true; /* offline: entries stay on the phone and retry later */ }
+      syncFails = (failed || rejected) && pendingTotal() ? syncFails + 1 : 0;
       syncing = false;
       renderTables();
       if (rejected) showToast(rejected + ' എൻട്രി server സ്വീകരിച്ചില്ല. അവ ഫോണിൽ തന്നെയുണ്ട്.', true);
@@ -2178,6 +2186,12 @@
     }
 
     function openClearModal() {
+      const w = document.getElementById('clearWarn');
+      if (w) {
+        const n = pendingTotal();
+        w.classList.toggle('hidden', !n);
+        w.textContent = n ? 'ശ്രദ്ധിക്കുക: ' + n + ' എൻട്രി ഇതുവരെ സെർവറിലേക്ക് അയച്ചിട്ടില്ല. മായ്ച്ചാൽ അവ എന്നെന്നേക്കുമായി നഷ്ടപ്പെടും. ആദ്യം "ഇപ്പോൾ അയക്കുക" ചെയ്യുക.' : '';
+      }
       const modal = document.getElementById('clearModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -2190,6 +2204,7 @@
     }
 
     function confirmClearAllData() {
+      [...localGet(LS_IND_KEY), ...localGet(LS_PUB_KEY)].forEach(r => { if (r.uid && r.photoN) clearPhotos(r.uid, r.photoN); });
       localStorage.removeItem(LS_IND_KEY);
       localStorage.removeItem(LS_PUB_KEY);
       closeClearModal();

@@ -268,10 +268,7 @@
 
   <!-- Main Content -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 -mt-9 pb-28 relative">
-    <div class="bg-white rounded-3xl border border-emerald-100 shadow-lg p-3.5 mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
-      <label for="collectorName" class="text-xs font-semibold text-civic-900 shrink-0"><i class="fa-solid fa-id-badge mr-1"></i> വിവരം ശേഖരിക്കുന്ന ആൾ</label>
-      <input type="text" id="collectorName" placeholder="നിങ്ങളുടെ പേര് (ഒരിക്കൽ നൽകിയാൽ മതി)" class="flex-1 px-3 py-2 rounded-xl border border-gray-300 text-sm outline-none focus:border-civic-600" />
-    </div>
+    <input type="hidden" id="collectorName" value="">
 
     <button id="pendingBar" hidden onclick="openPending()" class="w-full text-left mb-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold px-4 py-3"></button>
     <section id="tab-home" class="tab-panel space-y-4">
@@ -410,6 +407,25 @@
                 class="hidden inline-flex items-center gap-1 text-civic-700 font-semibold hover:underline">
                 <i class="fa-solid fa-map-location-dot"></i> Google Maps-ൽ കാണുക
               </a>
+            </div>
+                        <div id="ipBox" class="vx-path mt-3">
+              <label class="block text-sm font-semibold text-gray-800 mb-1"><i class="fa-solid fa-route mr-1"></i> പാത / അതിര് രേഖപ്പെടുത്തുക <span class="text-xs font-normal text-gray-500">(ഓപ്ഷണൽ)</span></label>
+              <div class="flex gap-2 mb-2">
+                <button type="button" id="ipK-line" class="vx-addphoto" onclick="ipKind('line')">റോഡ് / തോട് / കനാൽ (പാത)</button>
+                <button type="button" id="ipK-area" class="vx-addphoto" onclick="ipKind('area')">ഭൂമിയുടെ അതിര്</button>
+              </div>
+              <div id="ipBody" hidden>
+                <p id="ipHelp" class="text-xs text-gray-600 mb-2"></p>
+                <div class="flex items-center gap-2 mb-2"><span class="text-xs font-semibold text-gray-800">എത്ര സ്ഥാനങ്ങൾ?</span>
+                  <button type="button" class="vx-stp" onclick="ipStep(-1)">−</button><b id="ipN" class="text-base w-6 text-center">2</b><button type="button" class="vx-stp" onclick="ipStep(1)">+</button>
+                  <span class="text-[11px] text-gray-500">(<span id="ipRange">2</span> മുതൽ 10 വരെ)</span></div>
+                <div id="ipPts" class="vx-prev"></div>
+                <div class="flex flex-wrap gap-2 mt-2">
+                  <button type="button" id="ipAdd" class="vx-addphoto" onclick="ipAddPoint()"><i class="fa-solid fa-location-crosshairs"></i> <span id="ipAddLbl">തുടക്കം ചേർക്കുക</span></button>
+                  <button type="button" class="vx-addphoto" onclick="ipUndo()">⌫ അവസാന പോയിന്റ് മായ്ക്കുക</button>
+                </div>
+                <div id="ipLen" class="text-xs font-semibold text-civic-800 mt-2"></div>
+              </div>
             </div>
           </div>
 
@@ -710,7 +726,7 @@
 
       <div class="grid grid-cols-2 gap-2.5">
         <select id="filterStatus" onchange="renderTables()" class="px-3 py-2.5 rounded-xl border border-emerald-200 bg-white text-sm outline-none col-span-2"><option value="">എല്ലാ നിലയും</option><option value="new">പുതിയത്</option><option value="ward">വാർഡ് മെമ്പർ പരിശോധിച്ചു</option><option value="office">പഞ്ചായത്ത് ഓഫീസ് പരിശോധിച്ചു</option><option value="gs">ഗ്രാമസഭയിലേക്ക്</option><option value="no">നിരസിച്ചു</option></select>
-        <select id="filterCollector" onchange="renderTables()" class="px-3 py-2.5 rounded-xl border border-emerald-200 bg-white text-sm outline-none"><option value="">എല്ലാ ആളുകളും</option></select>
+        <select id="filterCollector" hidden onchange="renderTables()" class="px-3 py-2.5 rounded-xl border border-emerald-200 bg-white text-sm outline-none"><option value="">എല്ലാ ആളുകളും</option></select>
         <select id="filterCategory" onchange="renderTables()" class="px-3 py-2.5 rounded-xl border border-emerald-200 bg-white text-sm outline-none">
           <option value="">എല്ലാ വിഭാഗവും</option><option>SC</option><option>ST</option><option>OBC</option><option>GENERAL</option>
         </select>
@@ -1278,6 +1294,57 @@
     function pathUndo() { pathPts.pop(); renderPath(); }
     document.addEventListener('DOMContentLoaded', togglePath);
 
+    // ---- individual form: optional path / plot-boundary marking ----
+    let ipPts = [], ipTarget = 2, ipMode = '';
+    function ipMin() { return ipMode === 'area' ? 3 : 2; }
+    function ipKind(m) {
+      ipMode = ipMode === m ? '' : m;
+      if (ipMode && ipPts.length && ipPts.length < ipMin()) ipPts = [];
+      ipTarget = Math.max(ipTarget, ipMin(), ipPts.length);
+      renderIp();
+    }
+    function ipStep(d) { ipTarget = Math.min(10, Math.max(ipMin(), ipPts.length, ipTarget + d)); renderIp(); }
+    function renderIp() {
+      const body = document.getElementById('ipBody');
+      body.hidden = !ipMode;
+      ['line', 'area'].forEach(k => { const b = document.getElementById('ipK-' + k); b.style.outline = ipMode === k ? '2px solid #059669' : ''; b.style.background = ipMode === k ? '#d1fae5' : ''; });
+      if (!ipMode) { document.getElementById('ipPts').innerHTML = ''; document.getElementById('ipLen').textContent = ''; return; }
+      ipTarget = Math.min(10, Math.max(ipTarget, ipMin(), ipPts.length));
+      document.getElementById('ipN').textContent = ipTarget;
+      document.getElementById('ipRange').textContent = ipMin();
+      document.getElementById('ipHelp').textContent = ipMode === 'area'
+        ? 'ഭൂമിയുടെ ഓരോ മൂലയിലും നിന്ന് ഒരു തവണ ബട്ടൺ അമർത്തുക (കുറഞ്ഞത് 3).'
+        : 'തുടക്കത്തിൽ നിന്ന് തുടങ്ങി, വളവുകളിലും അവസാനത്തിലും നിന്ന് ഓരോ തവണ ബട്ടൺ അമർത്തുക.';
+      const k = ipPts.length, full = k >= ipTarget;
+      const nm = ipMode === 'area' ? 'മൂല' : (k === 0 ? 'തുടക്കം' : k === ipTarget - 1 ? 'അവസാനം' : 'വളവ്');
+      document.getElementById('ipAddLbl').textContent = full ? 'എല്ലാ പോയിന്റും ചേർത്തു' : nm + ' ചേർക്കുക';
+      document.getElementById('ipAdd').disabled = full;
+      document.getElementById('ipPts').innerHTML = ipPts.map((p, i) => `<span class="vx-pt" title="${escapeHtml(p)}">${i + 1}</span>`).join('');
+      const out = document.getElementById('ipLen');
+      if (ipMode === 'area') {
+        if (ipPts.length < 3) { out.textContent = ipPts.length ? ipPts.length + ' പോയിന്റ്. കുറഞ്ഞത് 3 മൂല വേണം.' : ''; return; }
+        const a = pathArea(ipPts), c = (a / 40.47).toFixed(1);
+        out.innerHTML = `${ipPts.length} മൂല · വിസ്തീർണം ≈ ${Math.round(a)} ചതുരശ്ര മീറ്റർ (${c} സെന്റ്) <button type="button" class="vx-ph" onclick="document.getElementById('indArea').value=${c}">സെന്റായി ചേർക്കുക</button>`;
+      } else {
+        out.textContent = ipPts.length > 1 ? `${ipPts.length} പോയിന്റ് · ഏകദേശ നീളം ≈ ${pathMeters(ipPts)} മീറ്റർ` : (ipPts.length ? '1 പോയിന്റ് (തുടക്കം). അടുത്തതായി വളവ് / അവസാനം ചേർക്കുക.' : '');
+      }
+    }
+    function ipAddPoint() {
+      if (!navigator.geolocation) return showToast('GPS ലഭ്യമല്ല.', true);
+      if (ipPts.length >= ipTarget) return showToast('എണ്ണം കൂട്ടാൻ + അമർത്തുക.', true);
+      showToast('ലൊക്കേഷൻ എടുക്കുന്നു...');
+      navigator.geolocation.getCurrentPosition(pos => {
+        const c = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6);
+        ipPts.push(c);
+        const loc = document.getElementById('indLocation');
+        if (!loc.value) { loc.value = c; updateMapLink(c, 'indMapLink'); }
+        renderIp();
+      }, () => showToast('ലൊക്കേഷൻ എടുക്കാനായില്ല. GPS ഓൺ ആക്കുക.', true), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    }
+    function ipUndo() { ipPts.pop(); renderIp(); }
+    function ipReset() { ipPts = []; ipTarget = 2; ipMode = ''; renderIp(); }
+    document.addEventListener('DOMContentLoaded', renderIp);
+
     const REF_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     function makeRef() {
       const a = crypto.getRandomValues(new Uint8Array(6));
@@ -1550,8 +1617,7 @@
         card('വിഭാഗം (SC / ST / OBC / GEN)', donut(count(ind.map(r => r.category)))) +
         card('വ്യക്തിഗത ആനുകൂല്യങ്ങൾ', bars(count(ind.flatMap(r => r.benefits || [])), '#059669')) +
         card('പൊതു പ്രവൃത്തി വിഭാഗങ്ങൾ', bars(count(pub.map(r => r.mainCategory)), '#0369a1')) +
-        card('പൊതു പ്രവൃത്തി ഉപവിഭാഗങ്ങൾ', bars(count(pub.filter(r => r.subCategory).map(r => r.mainCategory + ' — ' + r.subCategory)), '#0891b2')) +
-        card('ഡാറ്റ ശേഖരിച്ച ആളുകൾ', bars(count(all.map(r => r.collector)), '#b45309'));
+        card('പൊതു പ്രവൃത്തി ഉപവിഭാഗങ്ങൾ', bars(count(pub.filter(r => r.subCategory).map(r => r.mainCategory + ' — ' + r.subCategory)), '#0891b2'))
     }
 
     const LS_TODAY_KEY = 'kavanur_vgpp_today';
@@ -1785,7 +1851,7 @@
     }
 
     function resetIndividualExtras() {
-      picked.ind = []; renderPrev('ind');
+      picked.ind = []; renderPrev('ind'); ipReset();
       setTimeout(() => {
         updateBenefitCount();
         document.getElementById('indGpsStatus').innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> പ്രവൃത്തി നടത്തേണ്ട സ്ഥലത്ത് നിന്ന് GPS ബട്ടൺ അമർത്തുക.';
@@ -1844,6 +1910,8 @@
         location: document.getElementById('indLocation').value.trim(),
         benefits: benefits,
         areaCents: document.getElementById('indArea').value.trim(),
+        points: ipPts.slice(),
+        pathKind: ipPts.length ? ipMode : '',
         remarks: document.getElementById('indRemarks').value.trim()
       };
 
@@ -2116,6 +2184,7 @@
         set('indName', r.name); set('indAddress', r.address); set('indWard', r.ward);
         set('indMobile', r.mobile); set('indLocation', r.location);
         set('indArea', r.areaCents); set('indRemarks', r.remarks);
+        ipPts = Array.isArray(r.points) ? r.points.slice() : []; ipMode = ipPts.length ? (r.pathKind || (ipPts.length >= 3 ? 'area' : 'line')) : ''; ipTarget = Math.max(2, ipPts.length); renderIp();
         document.querySelectorAll('input[name="indCategory"]').forEach(x => x.checked = x.value === r.category);
         document.querySelectorAll('input[name="indBenefits"]').forEach(x => x.checked = (r.benefits || []).includes(x.value));
         updateBenefitCount();

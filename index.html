@@ -91,7 +91,7 @@
       border:1px solid rgba(255,255,255,.28); display:flex; align-items:center; justify-content:center; font-size:1.05rem; transition:background .2s; }
     .lock-btn:hover, .lock-btn:active { background:rgba(255,255,255,.3); }
     .dcard { background:#fff; border:1px solid #d1fae5; border-radius:1.5rem; padding:1.1rem; box-shadow:0 8px 22px -16px rgba(6,78,59,.35); }
-    .admin-menu { display:grid; grid-template-columns:1fr 1fr; gap:.3rem; padding:.35rem; background:#fff; border:1px solid #d1fae5; border-radius:1.2rem; }
+    .admin-menu { display:grid; grid-template-columns:1fr 1fr 1fr; gap:.3rem; padding:.35rem; background:#fff; border:1px solid #d1fae5; border-radius:1.2rem; }
     .admin-menu button { padding:.65rem .3rem; border-radius:.9rem; font-size:.75rem; font-weight:600; color:#4b5563; }
     .admin-menu button.on { background:linear-gradient(135deg,#047857,#10b981); color:#fff; }
     .field-error { outline:2px solid #dc2626 !important; outline-offset:2px; border-radius:1rem; }
@@ -700,8 +700,42 @@
       <div class="admin-menu">
         <button type="button" onclick="switchTab('admindash')" class="on"><i class="fa-solid fa-chart-pie"></i> വിശദ Dashboard</button>
         <button type="button" onclick="switchTab('saved')" class=""><i class="fa-solid fa-table-list"></i> എൻട്രികൾ</button>
+        <button type="button" onclick="switchTab('admincat')" class=""><i class="fa-solid fa-list-check"></i> പ്രവൃത്തി പട്ടിക</button>
       </div>
       <div id="adminDashBody" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== ADMIN: WORK / BENEFIT CATALOG ==================== -->
+    <section id="tab-admincat" class="tab-panel hidden space-y-4">
+      <div class="flex justify-end gap-2">
+        <button onclick="logout()" class="px-4 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-semibold"><i class="fa-solid fa-right-from-bracket mr-1"></i> Logout</button>
+      </div>
+      <div class="admin-menu">
+        <button type="button" onclick="switchTab('admindash')" class=""><i class="fa-solid fa-chart-pie"></i> വിശദ Dashboard</button>
+        <button type="button" onclick="switchTab('saved')" class=""><i class="fa-solid fa-table-list"></i> എൻട്രികൾ</button>
+        <button type="button" onclick="switchTab('admincat')" class="on"><i class="fa-solid fa-list-check"></i> പ്രവൃത്തി പട്ടിക</button>
+      </div>
+      <div class="bg-white p-4 border border-emerald-100 space-y-3" style="border-radius:1.2rem">
+        <h3 class="text-base font-bold text-civic-900">➕ പുതിയ പ്രവൃത്തി / ആനുകൂല്യം ചേർക്കുക</h3>
+        <select id="catScope" onchange="catFormUi()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm">
+          <option value="public">പൊതുവായ പ്രവൃത്തി</option><option value="individual">വ്യക്തിഗത ആനുകൂല്യം</option></select>
+        <input id="catName" type="text" maxlength="200" placeholder="പ്രവൃത്തി / ആനുകൂല്യത്തിന്റെ പേര് *" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm" />
+        <select id="catKind" onchange="catFormUi()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm"></select>
+        <div id="catQtyBox" class="grid grid-cols-3 gap-2">
+          <input id="catMin" type="number" step="any" min="0" placeholder="കുറഞ്ഞത്" class="px-3 py-2.5 rounded-xl border border-gray-300 text-sm" />
+          <input id="catMax" type="number" step="any" min="0" placeholder="കൂടിയത് (ഉദാ: 1500)" class="px-3 py-2.5 rounded-xl border border-gray-300 text-sm" />
+          <select id="catUnit" class="px-3 py-2.5 rounded-xl border border-gray-300 text-sm"></select>
+        </div>
+        <p id="catHelp" class="text-xs text-gray-500"></p>
+        <button type="button" onclick="catSave()" class="w-full py-3 rounded-xl bg-civic-700 text-white font-bold text-sm">ചേർക്കുക</button>
+      </div>
+      <div class="bg-white p-4 border border-emerald-100 space-y-3" style="border-radius:1.2rem">
+        <h3 class="text-base font-bold text-civic-900">പട്ടിക (സജീവം / നിർജീവം)</h3>
+        <div class="flex gap-2"><select id="catFScope" onchange="catAdminRender()" class="px-3 py-2 rounded-xl border border-gray-300 text-sm"><option value="">എല്ലാം</option><option value="public">പൊതുവായ</option><option value="individual">വ്യക്തിഗത</option></select>
+          <select id="catFState" onchange="catAdminRender()" class="px-3 py-2 rounded-xl border border-gray-300 text-sm"><option value="">സജീവം + നിർജീവം</option><option value="on">സജീവം മാത്രം</option><option value="off">നിർജീവം മാത്രം</option></select></div>
+        <input id="catSearch" type="search" oninput="catAdminRender()" placeholder="🔍 തിരയുക" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm" />
+        <div id="catList"></div>
+      </div>
     </section>
 
     <!-- ==================== TAB 3: SAVED DATA DASHBOARD ==================== -->
@@ -713,6 +747,7 @@
       <div class="admin-menu">
         <button type="button" onclick="switchTab('admindash')" class=""><i class="fa-solid fa-chart-pie"></i> വിശദ Dashboard</button>
         <button type="button" onclick="switchTab('saved')" class="on"><i class="fa-solid fa-table-list"></i> എൻട്രികൾ</button>
+        <button type="button" onclick="switchTab('admincat')" class=""><i class="fa-solid fa-list-check"></i> പ്രവൃത്തി പട്ടിക</button>
       </div>
 
       <!-- Summary Counter Cards -->
@@ -1787,7 +1822,7 @@
 
     // ==================== TABS ====================
     function switchTab(tabName) {
-      const locked = (tabName === 'saved' || tabName === 'admindash') && !unlocked;
+      const locked = (tabName === 'saved' || tabName === 'admindash' || tabName === 'admincat') && !unlocked;
       if (locked) showLogin('login');
       else {
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
@@ -1798,6 +1833,7 @@
       window.scrollTo(0, 0);
 
       if (['saved', 'admindash', 'dash'].includes(tabName)) renderTables();
+      if (tabName === 'admincat' && unlocked) { catAdminRender(); catLoad(); }
     }
 
     // ==================== PUBLIC SUB-CATEGORY ====================
@@ -2457,7 +2493,7 @@
     }
 
     // quick work search (public works)
-    function wpItems() { return WORKS_REF.map((w, i) => ({ i, n: w.n, k: w.k })); }
+    function wpItems() { return WORKS_REF.map((w, i) => ({ i, n: w.n, k: w.k })).filter(x => !catOff('public', x.n)); }
     function wpRender() {
       const q = document.getElementById('wpSearch').value.trim().toLowerCase();
       const list = wpItems().filter(x => (!wpTheme || wpKindOk(x, wpTheme)) && (!q || x.n.toLowerCase().includes(q)));
@@ -2814,8 +2850,8 @@ function ibUsed(name) { return ibChecks().some(c => c.checked && c.value === nam
 function ibPickRender() {
   const q = (document.getElementById('ibSearch').value || '').trim().toLowerCase();
   const item = (name, tag, call) => { const used = ibUsed(name); return `<button type="button" ${used ? 'disabled' : `onclick="${call}"`}><span>${escapeHtml(name)}</span><small>${used ? '✓ ചേർത്തു' : tag}</small></button>`; };
-  const m = IND_MEASURED.map((x, w) => ({ n: x.n, h: item(x.n, fmtN(x.min) + '–' + fmtN(x.max) + ' ' + x.u, `ibChoose(${w},-1)`) })).filter(x => !q || x.n.toLowerCase().includes(q));
-  const g = ibChecks().map((c, i) => ({ n: c.value, h: item(c.value, '', `ibChoose(-1,${i})`) })).filter(x => !q || x.n.toLowerCase().includes(q));
+  const m = IND_MEASURED.map((x, w) => ({ n: x.n, h: item(x.n, fmtN(x.min) + '–' + fmtN(x.max) + ' ' + x.u, `ibChoose(${w},-1)`) })).filter(x => !catOff('individual', x.n) && (!q || x.n.toLowerCase().includes(q)));
+  const g = ibChecks().map((c, i) => ({ n: c.value, h: item(c.value, '', `ibChoose(-1,${i})`) })).filter(x => !catOff('individual', x.n) && (!q || x.n.toLowerCase().includes(q)));
   document.getElementById('ibPickList').innerHTML = (m.length ? '<h4>അളവ് ആവശ്യമുള്ളവ</h4>' + m.map(x => x.h).join('') : '') + (g.length ? '<h4>മറ്റ് ആനുകൂല്യങ്ങൾ</h4>' + g.map(x => x.h).join('') : '') || '<p class="p-3 text-xs text-gray-500">ഒന്നും കണ്ടില്ല.</p>';
   document.getElementById('ibBackSum').hidden = ibCount() === 0;
   document.getElementById('ibPickTitle').textContent = ibCount() ? 'അടുത്ത ആനുകൂല്യം തിരഞ്ഞെടുക്കുക (' + ibCount() + ' ചേർത്തു)' : 'ഒരു ആനുകൂല്യം തിരഞ്ഞെടുക്കുക';
@@ -2870,7 +2906,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <button type="button" class="ib-btn ib-pri" onclick="ibNext()">തുടരുക: സ്ഥലം →</button></div>`;
   grid.style.display = 'none';
   grid.parentElement.appendChild(wrap);
-  document.getElementById('imStore').innerHTML = IND_MEASURED.map((x, w) => `<div class="im-item" id="imItem${w}" style="display:none">
+  window.ibItemHtml = (x, w) => `<div class="im-item" id="imItem${w}" style="display:none">
       <button type="button" class="im-head"><span class="im-chk"></span><span>${escapeHtml(x.n)}</span></button>
       <div class="im-body" hidden>
         <div class="text-xs font-semibold text-gray-800 mb-1">അളവ് (നിർബന്ധം)</div>
@@ -2887,10 +2923,125 @@ document.addEventListener('DOMContentLoaded', () => {
           <div id="imDW${w}" class="mb-2" hidden><label class="text-xs font-semibold text-gray-800">ആഴം (മീറ്റർ)</label> <input type="number" id="imD${w}" min="0" step="any" placeholder="ഉദാ: 2" oninput="imRow(${w}).depth=this.value;imRenderRow(${w})" class="px-3 py-1.5 rounded-lg border border-gray-300 text-sm w-28"></div>
           <div id="imIllu${w}"></div><div id="imCards${w}"></div>
         </div>
-      </div></div>`).join('');
+      </div></div>`;
+  document.getElementById('imStore').innerHTML = IND_MEASURED.map(window.ibItemHtml).join('');
   document.querySelectorAll('.ben-search').forEach(e => e.style.display = 'none');
   imRender(); ibView('pick');
 });
+</script>
+<script>
+// ===== admin-managed catalog of works / benefits (add, set measuring type + range, activate / deactivate) =====
+const CAT_LS = 'kavanur_vgpp_catalog_v1';
+let CAT = { rows: [] };
+const CAT_KINDS = { public: [['L', 'നീളം (വര)'], ['A', 'വിസ്തീർണം'], ['V', 'വിസ്തീർണവും ആഴവും'], ['P', 'ഒരു സ്ഥലം (ഒരു ലൊക്കേഷൻ മാത്രം)'], ['N', 'സ്ഥലവും എണ്ണവും']],
+  individual: [['L', 'നീളം (വര)'], ['A', 'വിസ്തീർണം'], ['V', 'വിസ്തീർണവും ആഴവും'], ['P', 'ഒരു സ്ഥലം (അളവ് വേണ്ട)']] };
+const CAT_UNITS = { public: { L: ['m', 'km'], A: ['ha', 'm²'], V: ['m³'], N: ['plants'] }, individual: { L: ['m', 'km'], A: ['ha'], V: ['m³'] } };
+const CAT_UNIT_TXT = { m: 'മീറ്റർ (m)', km: 'കിലോമീറ്റർ (km)', ha: 'ഹെക്ടർ (ha)', 'm²': 'ചതുരശ്ര മീറ്റർ (m²)', 'm³': 'ഘന മീറ്റർ (m³)', plants: 'എണ്ണം' };
+function catOff(scope, name) { return CAT.rows.some(r => r.scope === scope && r.name === name && r.active === false); }
+function catSaveCache() { try { localStorage.setItem(CAT_LS, JSON.stringify(CAT.rows)); } catch (e) {} }
+function catApply() {
+  CAT.rows.filter(r => !r.builtin && r.active !== false).forEach(r => {
+    if (r.scope === 'public') {
+      if (!WORKS_REF.some(w => w.n === r.name)) WORKS_REF.push({ n: r.name, k: r.kind, min: Number(r.min_qty) || 0, max: Number(r.max_qty) || 0, u: r.unit || '', custom: true });
+    } else if (r.kind === 'P' || r.kind === 'N') {
+      if (!ibChecks().some(c => c.value === r.name)) {
+        const grid = document.getElementById('benefitsCheckboxGrid'); if (!grid) return;
+        const label = document.createElement('label'); label.className = 'benefit-card flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-white';
+        label.innerHTML = '<input type="checkbox" name="indBenefits" onchange="updateBenefitCount()" class="mt-0.5 w-4 h-4 rounded accent-civic-700 shrink-0" /><span class="leading-snug text-gray-700"></span>';
+        label.querySelector('input').value = r.name; label.querySelector('span').textContent = r.name; grid.appendChild(label);
+      }
+    } else if (!IND_MEASURED.some(x => x.n === r.name)) {
+      IND_MEASURED.push({ n: r.name, min: Number(r.min_qty) || 0, max: Number(r.max_qty) || 0, u: r.unit || (r.kind === 'A' ? 'ha' : r.kind === 'V' ? 'm³' : 'm'), custom: true });
+      const w = IND_MEASURED.length - 1, st = document.getElementById('imStore');
+      if (st && window.ibItemHtml) st.insertAdjacentHTML('beforeend', window.ibItemHtml(IND_MEASURED[w], w));
+    }
+  });
+  if (document.getElementById('wpList')) wpRender();
+  if (document.getElementById('ibPickList') && !ibSel) { ibPickRender(); }
+  if (document.getElementById('catList') && !document.getElementById('tab-admincat').classList.contains('hidden')) catAdminRender();
+}
+async function catLoad() {
+  try {
+    const r = await api('/rest/v1/kavanur_vgpp_catalog?select=*&order=created_at', { auth: !!session });
+    if (!r.ok) return;
+    CAT.rows = await r.json(); catSaveCache(); catApply();
+  } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', () => {
+  try { CAT.rows = JSON.parse(localStorage.getItem(CAT_LS) || '[]'); } catch (e) { CAT.rows = []; }
+  catApply(); catFormUi(); catLoad();
+});
+window.addEventListener('online', catLoad);
+// ---- admin screen ----
+function catFormUi() {
+  const sc = document.getElementById('catScope').value, kSel = document.getElementById('catKind'), cur = kSel.value;
+  kSel.innerHTML = CAT_KINDS[sc].map(k => `<option value="${k[0]}">${k[1]}</option>`).join('');
+  if (CAT_KINDS[sc].some(k => k[0] === cur)) kSel.value = cur;
+  const kind = kSel.value, units = (CAT_UNITS[sc] || {})[kind] || [], q = document.getElementById('catQtyBox');
+  q.hidden = !units.length; q.style.display = units.length ? '' : 'none';
+  document.getElementById('catUnit').innerHTML = units.map(u => `<option value="${u}">${CAT_UNIT_TXT[u]}</option>`).join('');
+  document.getElementById('catHelp').textContent = kind === 'P' ? 'ഒരു ലൊക്കേഷൻ (Get GPS) മാത്രം എടുത്താൽ മതി.' : 'അനുവദനീയ അളവിന്റെ പരിധി നൽകുക (ഉദാ: 1 – 1500 m). പരിധിക്ക് പുറത്തുള്ള അളവ് ഫോമിൽ സ്വീകരിക്കില്ല.';
+}
+async function catSave() {
+  const $ = id => document.getElementById(id), scope = $('catScope').value, kind = $('catKind').value, name = $('catName').value.trim().replace(/\s+/g, ' ');
+  const units = (CAT_UNITS[scope] || {})[kind] || [], hasQ = units.length > 0;
+  if (name.length < 2) return showToast('പേര് നൽകുക.', true);
+  if (CAT.rows.some(r => r.scope === scope && r.name === name) || (scope === 'public' ? WORKS_REF.some(w => w.n === name) : (IND_MEASURED.some(x => x.n === name) || ibChecks().some(c => c.value === name)))) return showToast('ഈ പേര് നേരത്തേ പട്ടികയിൽ ഉണ്ട്.', true);
+  let min = null, max = null, unit = null;
+  if (hasQ) {
+    min = Number($('catMin').value || 0); max = Number($('catMax').value);
+    if (!(max > 0) || !(min >= 0) || min > max) return showToast('അളവിന്റെ പരിധി ശരിയായി നൽകുക (കൂടിയത് > 0, കുറഞ്ഞത് ≤ കൂടിയത്).', true);
+    unit = $('catUnit').value;
+  }
+  const r = await api('/rest/v1/kavanur_vgpp_catalog', { method: 'POST', auth: true, headers: { Prefer: 'return=representation' }, body: JSON.stringify({ scope, name, kind, min_qty: min, max_qty: max, unit, active: true, builtin: false }) });
+  if (!r.ok) return showToast(r.status === 401 || r.status === 403 ? 'അഡ്മിൻ ലോഗിൻ ആവശ്യമാണ്.' : 'സേവ് ചെയ്യാനായില്ല (' + r.status + ').', true);
+  CAT.rows.push((await r.json())[0]); catSaveCache(); catApply();
+  $('catName').value = ''; $('catMin').value = ''; $('catMax').value = '';
+  showToast('ചേർത്തു: ' + name); catAdminRender();
+}
+function catAll() {
+  const out = [], find = (sc, n) => CAT.rows.find(r => r.scope === sc && r.name === n);
+  const add = (scope, name, kind, min, max, unit, builtin, row) => out.push({ scope, name, kind, min, max, unit, builtin, active: !catOff(scope, name), row });
+  WORKS_REF.forEach(w => add('public', w.n, w.k, w.min, w.max, w.u, !w.custom, find('public', w.n)));
+  CAT.rows.filter(r => r.scope === 'public' && !r.builtin && !WORKS_REF.some(w => w.n === r.name)).forEach(r => add('public', r.name, r.kind, r.min_qty, r.max_qty, r.unit, false, r));
+  IND_MEASURED.forEach(x => add('individual', x.n, x.u === 'ha' ? 'A' : x.u === 'm³' ? 'V' : 'L', x.min, x.max, x.u, !x.custom, find('individual', x.n)));
+  ibChecks().forEach(c => { if (!IND_MEASURED.some(x => x.n === c.value)) { const row = find('individual', c.value); add('individual', c.value, 'P', 0, 0, '', !(row && !row.builtin), row); } });
+  CAT.rows.filter(r => r.scope === 'individual' && !r.builtin && !IND_MEASURED.some(x => x.n === r.name) && !ibChecks().some(c => c.value === r.name)).forEach(r => add('individual', r.name, r.kind, r.min_qty, r.max_qty, r.unit, false, r));
+  return out;
+}
+let catListCache = [];
+function catAdminRender() {
+  const el = document.getElementById('catList'); if (!el) return;
+  const q = document.getElementById('catSearch').value.trim().toLowerCase(), fs = document.getElementById('catFScope').value, st = document.getElementById('catFState').value;
+  catListCache = catAll();
+  const rows = catListCache.map((x, i) => ({ x, i })).filter(({ x }) => (!fs || x.scope === fs) && (!st || (st === 'on') === x.active) && (!q || x.name.toLowerCase().includes(q)));
+  const kt = { P: 'ഒരു സ്ഥലം', L: 'നീളം (വര)', A: 'വിസ്തീർണം', V: 'വിസ്തീർണം + ആഴം', N: 'സ്ഥലം + എണ്ണം' };
+  el.innerHTML = '<p class="text-xs text-gray-500 mb-2">' + rows.length + ' എണ്ണം' + (rows.length > 100 ? ' (ആദ്യ 100 കാണിക്കുന്നു — തിരയുക)' : '') + '</p>' + rows.slice(0, 100).map(({ x, i }) =>
+    `<div class="flex items-center gap-2 py-2 border-b border-gray-100" style="${x.active ? '' : 'opacity:.55'}"><div style="flex:1;min-width:0"><div class="text-sm font-semibold text-gray-900" style="word-break:break-word">${escapeHtml(x.name)}</div>
+    <div class="text-[11px] text-gray-500">${x.scope === 'public' ? 'പൊതുവായ' : 'വ്യക്തിഗതം'} · ${kt[x.kind] || ''}${x.max ? ' · ' + fmtN(Number(x.min) || 0) + ' – ' + fmtN(Number(x.max)) + ' ' + escapeHtml(x.unit || '') : ''}${x.builtin ? '' : ' · പുതിയത്'}</div></div>
+    <button type="button" onclick="catToggle(${i})" class="px-3 py-1.5 rounded-lg text-xs font-bold" style="${x.active ? 'background:#d1fae5;color:#065f46' : 'background:#fee2e2;color:#991b1b'}">${x.active ? 'സജീവം' : 'നിർജീവം'}</button></div>`).join('');
+}
+async function catToggle(i) {
+  const x = catListCache[i]; if (!x) return;
+  const enc = encodeURIComponent, base = '/rest/v1/kavanur_vgpp_catalog';
+  let r;
+  if (x.builtin) {
+    if (x.active) {
+      r = await api(base, { method: 'POST', auth: true, headers: { Prefer: 'return=representation' }, body: JSON.stringify({ scope: x.scope, name: x.name, kind: x.kind, active: false, builtin: true }) });
+      if (r.ok) CAT.rows.push((await r.json())[0]);
+    } else {
+      r = await api(`${base}?scope=eq.${x.scope}&name=eq.${enc(x.name)}&builtin=eq.true`, { method: 'DELETE', auth: true });
+      if (r.ok) CAT.rows = CAT.rows.filter(z => !(z.scope === x.scope && z.name === x.name && z.builtin));
+    }
+  } else {
+    const row = x.row; if (!row) return;
+    r = await api(`${base}?id=eq.${row.id}`, { method: 'PATCH', auth: true, headers: { Prefer: 'return=representation' }, body: JSON.stringify({ active: !x.active }) });
+    if (r.ok) { row.active = !x.active; }
+  }
+  if (!r || !r.ok) return showToast(r && (r.status === 401 || r.status === 403) ? 'അഡ്മിൻ ലോഗിൻ ആവശ്യമാണ്.' : 'മാറ്റാനായില്ല.', true);
+  catSaveCache(); catApply(); catAdminRender();
+  showToast(x.active ? 'നിർജീവമാക്കി: ' + x.name : 'സജീവമാക്കി: ' + x.name);
+}
 </script>
 </body>
 </html>

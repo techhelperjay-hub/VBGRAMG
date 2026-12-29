@@ -192,7 +192,7 @@
   </style>
   <script>if (/\.netlify\.app$/.test(location.hostname)) document.documentElement.classList.add('on-netlify');</script>
 <style>
-.vx-photos{border:1.5px dashed #86efac;border-radius:16px;padding:12px;background:#f7fef9}
+.vx-photos{display:none!important}.vx-photos-old{border:1.5px dashed #86efac;border-radius:16px;padding:12px;background:#f7fef9}
 .vx-addphoto{display:inline-flex;gap:8px;align-items:center;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid #16a34a;color:#166534;font-size:13px;font-weight:600}
 .vx-prev{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .vx-prev div{position:relative;width:76px;height:76px;border-radius:12px;overflow:hidden;border:1px solid #d1fae5}
@@ -952,7 +952,8 @@
       <p class="text-xs text-gray-600 mt-1">അപേക്ഷ നമ്പർ (അപേക്ഷകന് നൽകുക):</p>
       <div id="receiptRef" class="vx-ref"></div>
       <p class="text-[11px] text-gray-500 mt-2">ഈ നമ്പർ ഉപയോഗിച്ച് ഹോം പേജിൽ അപേക്ഷയുടെ നില അറിയാം.</p>
-      <div class="mt-4 grid grid-cols-2 gap-2.5">
+      <button id="receiptMore" type="button" hidden onclick="followUp()" class="mt-4 w-full py-3 rounded-xl bg-emerald-50 border-2 border-emerald-600 text-emerald-800 text-sm font-bold">➕ ഇതേ സ്ഥലത്ത് മറ്റൊരു ആനുകൂല്യത്തിന് അപേക്ഷിക്കണോ?</button>
+      <div class="mt-3 grid grid-cols-2 gap-2.5">
         <button onclick="copyRef()" class="py-2.5 rounded-xl border border-gray-300 text-gray-700 text-sm font-semibold">പകർത്തുക</button>
         <button onclick="document.getElementById('receiptModal').classList.replace('flex','hidden')" class="py-2.5 rounded-xl bg-civic-700 text-white text-sm font-semibold">ശരി</button>
       </div>
@@ -1409,7 +1410,9 @@
       const a = crypto.getRandomValues(new Uint8Array(6));
       return 'KVR-' + [...a].map(n => REF_CHARS[n % 32]).join('');
     }
-    function showReceipt(ref) {
+    function showReceipt(ref, more) {
+      const rm = document.getElementById('receiptMore'); rm.hidden = !more; rm.dataset.k = more || '';
+      rm.textContent = more === 'pub' ? '➕ ഇതേ സ്ഥലത്ത് മറ്റൊരു പ്രവൃത്തി ചേർക്കണോ?' : '➕ ഇതേ സ്ഥലത്ത് മറ്റൊരു ആനുകൂല്യത്തിന് അപേക്ഷിക്കണോ?';
       document.getElementById('receiptRef').textContent = ref;
       document.getElementById('receiptModal').classList.replace('hidden', 'flex');
     }
@@ -1921,7 +1924,10 @@
       }
     }
 
+    let lastIndSaved = null;
+    function indPhotoUi(show) { document.querySelectorAll('#individualForm .vx-photos').forEach(e => e.hidden = !show); }
     function resetIndividualExtras() {
+      indPhotoUi(true);
       picked.ind = []; renderPrev('ind'); ipReset(); if (window.imReset) imReset();
       setTimeout(() => {
         updateBenefitCount();
@@ -1931,7 +1937,30 @@
       }, 0);
     }
 
+    let lastPubSaved = null;
+    function followUp() { return document.getElementById('receiptMore').dataset.k === 'pub' ? pubFollowUp() : indFollowUp(); }
+    function pubPhotoUi(show) { document.querySelectorAll('#publicForm .vx-photos').forEach(e => e.hidden = !show); }
+    // same place: ward, location and remarks are copied, the work is chosen afresh (no photos)
+    function pubFollowUp() {
+      const r = lastPubSaved; if (!r) return;
+      document.getElementById('receiptModal').classList.replace('flex', 'hidden');
+      editing[LS_PUB_KEY] = null;
+      document.getElementById('publicForm').reset();
+      resetPublicExtras();
+      const set = (el, v) => document.getElementById(el).value = v || '';
+      set('pubWard', r.ward); set('pubLocation', r.location); set('pubRemarks', r.remarks);
+      pubPhotoUi(false);
+      switchTab('public');
+      setTimeout(() => {
+        if (window.wizGo) wizGo('pub', 0, true);
+        updateMapLink(r.location, 'pubMapLink');
+        const g = document.getElementById('pubGpsStatus'); if (g) { g.textContent = '✔ മുൻ പ്രവൃത്തിയിലെ അതേ സ്ഥലം'; g.className = 'text-civic-800 font-semibold'; }
+      }, 20);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('വാർഡും സ്ഥലവും പകർത്തി. പ്രവൃത്തി മാത്രം തിരഞ്ഞെടുക്കുക.');
+    }
     function resetPublicExtras() {
+      pubPhotoUi(true);
       picked.pub = []; renderPrev('pub'); if (window.wpClear) wpClear();
       pathPts = []; pathTarget = 2; document.getElementById('pathDepth').value = ''; renderPath(); setTimeout(togglePath, 0);
       setTimeout(() => {
@@ -2001,7 +2030,8 @@
       picked.ind = []; renderPrev('ind');
       resetIndividualExtras();
       renderTables();
-      if (isNew) showReceipt(entry.ref); else showToast('വ്യക്തിഗത അപേക്ഷ വിജയകരമായി സേവ് ചെയ്തു!');
+      lastIndSaved = entry;
+      if (isNew) showReceipt(entry.ref, 'ind'); else showToast('വ്യക്തിഗത അപേക്ഷ വിജയകരമായി സേവ് ചെയ്തു!');
     }
 
     async function handlePublicSubmit(e) {
@@ -2043,7 +2073,8 @@
       picked.pub = []; renderPrev('pub');
       resetPublicExtras();
       renderTables();
-      if (isNew) showReceipt(entry.ref); else showToast('പൊതു പ്രവൃത്തി വിജയകരമായി സേവ് ചെയ്തു!');
+      lastPubSaved = entry;
+      if (isNew) showReceipt(entry.ref, 'pub'); else showToast('പൊതു പ്രവൃത്തി വിജയകരമായി സേവ് ചെയ്തു!');
     }
 
     // ==================== RENDER TABLES ====================
@@ -2247,6 +2278,27 @@
       showToast('എൻട്രി നീക്കം ചെയ്തു.');
     }
 
+    // same person / same place: only the benefit is chosen afresh, everything else is copied (no photos)
+    function indFollowUp() {
+      const r = lastIndSaved; if (!r) return;
+      document.getElementById('receiptModal').classList.replace('flex', 'hidden');
+      const set = (el, v) => document.getElementById(el).value = v || '';
+      editing[LS_IND_KEY] = null;
+      document.getElementById('individualForm').reset(); dupConfirmed = [r.name, r.ward, r.mobile].join('|');
+      resetIndividualExtras();
+      set('indName', r.name); set('indAddress', r.address); set('indWard', r.ward);
+      set('indMobile', r.mobile); set('indLocation', r.location);
+      set('indArea', r.areaCents); set('indRemarks', r.remarks);
+      ipPts = Array.isArray(r.points) ? r.points.slice() : []; ipMode = ipPts.length ? (r.pathKind || (ipPts.length >= 3 ? 'area' : 'line')) : ''; ipTarget = Math.max(2, ipPts.length); renderIp();
+      document.querySelectorAll('input[name="indCategory"]').forEach(x => x.checked = x.value === r.category);
+      document.querySelectorAll('input[name="indBenefits"]').forEach(x => x.checked = false);
+      updateBenefitCount();
+      indPhotoUi(false);
+      switchTab('individual');
+      setTimeout(() => { if (window.wizGo) wizGo('ind', 1, true); updateMapLink(r.location, 'indMapLink'); const g = document.getElementById('indGpsStatus'); if (g) { g.textContent = '✔ മുൻ അപേക്ഷയിലെ അതേ സ്ഥലം'; g.className = 'text-civic-800 font-semibold'; } }, 20);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('വിവരങ്ങൾ പകർത്തി. ആനുകൂല്യം മാത്രം തിരഞ്ഞെടുക്കുക.');
+    }
     function editEntry(key, id) {
       const r = getData(key).find(item => item.id === id);
       if (!r) return;
@@ -2480,13 +2532,12 @@
         const cat = document.querySelector('input[name=indCategory]:checked');
         const ben = [...document.querySelectorAll('input[name=indBenefits]:checked')].map(x => x.value).concat(typeof imBenefitTexts === 'function' ? imBenefitTexts() : []);
         rows = [['പേര്', v('indName')], ['മൊബൈൽ', v('indMobile')], ['വിലാസം', v('indAddress')], ['വാർഡ്', v('indWard')], ['വിഭാഗം', cat ? cat.value : '—'],
-          ['ലൊക്കേഷൻ', v('indLocation')], ['ആനുകൂല്യങ്ങൾ', ben.length ? ben.length + ': ' + ben.join(', ') : '—'], ['ഫോട്ടോ', picked.ind.length + ' എണ്ണം']];
+          ['ലൊക്കേഷൻ', v('indLocation')], ['ആനുകൂല്യങ്ങൾ', ben.length ? ben.length + ': ' + ben.join(', ') : '—']];
       } else {
         const main = v('pubMainCategory'), sub = document.getElementById('pubSubCategory').value;
         rows = [['വാർഡ്', v('pubWard')], ['വിഭാഗം', main + (sub ? ' › ' + sub : '')], ['സ്വഭാവം', v('pubWorkType')], ['പ്രവൃത്തി', v('pubWorkName')],
           ['അളവ്', document.getElementById('pubQty').value ? v('pubQty') + ' ' + v('pubUnit') : '—'], ['ലൊക്കേഷൻ', v('pubLocation')],
-          ['പോയിന്റ് / ആഴം', pathPts.length + ' പോയിന്റ്' + (document.getElementById('pathDepth').value ? ' · ആഴം ' + document.getElementById('pathDepth').value + ' മീ' : '')],
-          ['ഫോട്ടോ', picked.pub.length + ' എണ്ണം']];
+          ['പോയിന്റ് / ആഴം', pathPts.length + ' പോയിന്റ്' + (document.getElementById('pathDepth').value ? ' · ആഴം ' + document.getElementById('pathDepth').value + ' മീ' : '')]];
       }
       document.getElementById(prefix + 'Review').innerHTML = '<h4><i class="fa-solid fa-list-check"></i> സേവ് ചെയ്യുന്നതിന് മുമ്പ് ഒന്ന് നോക്കുക</h4><dl>' +
         rows.map(([k, x]) => `<dt>${k}</dt><dd>${escapeHtml(x)}</dd>`).join('') + '</dl>';
@@ -2523,8 +2574,8 @@
       grid.parentElement.insertBefore(bs, grid);
     }
 
-    initWizard('individualForm', 'ind', LS_IND_KEY, [[0, 1, 2], [4], [3], [5, 6, 7]], ['ആളുടെ വിവരം', 'ആനുകൂല്യങ്ങൾ', 'സ്ഥലം', 'ഫോട്ടോ & സേവ്'], 7);
-    initWizard('publicForm', 'pub', LS_PUB_KEY, [[0, 1, 2, 3], [4, 5, 6], [7, 8, 9]], ['പ്രവൃത്തി', 'അളവും സ്ഥലവും', 'ഫോട്ടോ & സേവ്'], 9);
+    initWizard('individualForm', 'ind', LS_IND_KEY, [[0, 1, 2], [4], [3], [5, 6, 7]], ['ആളുടെ വിവരം', 'ആനുകൂല്യങ്ങൾ', 'സ്ഥലം', 'സേവ്'], 7);
+    initWizard('publicForm', 'pub', LS_PUB_KEY, [[0, 1, 2, 3], [4, 5, 6], [7, 8, 9]], ['പ്രവൃത്തി', 'അളവും സ്ഥലവും', 'സേവ്'], 9);
     document.addEventListener('DOMContentLoaded', initPickers);
   </script>
 

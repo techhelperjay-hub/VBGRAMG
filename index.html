@@ -1305,7 +1305,7 @@
       for (let i = 0; i < xy.length; i++) { const [x1, y1] = xy[i], [x2, y2] = xy[(i + 1) % xy.length]; a += x1 * y2 - x2 * y1; }
       return Math.abs(a) / 2;
     }
-    function pathMeters(pts) {
+    function pathMetersRaw(pts) {
       let t = 0;
       for (let i = 1; i < pts.length; i++) {
         const [a, b] = [pts[i - 1], pts[i]].map(x => x.split(',').map(Number));
@@ -1313,7 +1313,18 @@
         const h = Math.sin(r(b[0] - a[0]) / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(r(b[1] - a[1]) / 2) ** 2;
         t += 2 * R * Math.asin(Math.sqrt(h));
       }
-      return Math.round(t);
+      return t;
+    }
+    function pathMeters(pts) { return Math.round(pathMetersRaw(pts)); }
+    // boundary / area mode: length of the walked outline (closed when 3+ corners)
+    function lenArea(pts) {
+      const f = pts.filter(Boolean); if (f.length < 2) return '';
+      const m = pathMetersRaw(f.length >= 3 ? f.concat([f[0]]) : f).toFixed(1);
+      return 'കണക്കാക്കിയ നീളം' + (f.length >= 3 ? ' (ചുറ്റളവ്)' : '') + ': <b>' + m + ' m</b><br>';
+    }
+    function lenLine(pts) { return 'കണക്കാക്കിയ നീളം: <b>' + pathMetersRaw(pts.filter(Boolean)).toFixed(1) + ' m</b>'; }
+    function _unusedPM() {
+      return 0;
     }
     function renderPath() {
       pathTarget = Math.min(10, Math.max(pathTarget, pathMin(), pathPts.length));
@@ -1327,8 +1338,8 @@
       const btn = v => `<button type="button" class="vx-ph" onclick="document.getElementById('pubQty').value=${v}">അളവായി ചേർക്കുക</button>`;
       if (mode === 'area') {
         const a = pathArea(pathPts), d = parseFloat(document.getElementById('pathDepth').value) || 0;
-        if (pathPts.length < 3) { out.textContent = pathPts.length ? pathPts.length + ' പോയിന്റ്. കുറഞ്ഞത് 3 മൂല വേണം.' : ''; return; }
-        let h = `${pathPts.length} മൂല · വിസ്തീർണം ≈ ${Math.round(a)} ചതുരശ്ര മീറ്റർ (${(a / 40.47).toFixed(1)} സെന്റ്)`;
+        if (pathPts.length < 3) { out.innerHTML = lenArea(pathPts) + (pathPts.length ? pathPts.length + ' പോയിന്റ്. കുറഞ്ഞത് 3 മൂല വേണം.' : ''); return; }
+        let h = lenArea(pathPts) + `${pathPts.length} മൂല · വിസ്തീർണം ≈ ${Math.round(a)} ചതുരശ്ര മീറ്റർ (${(a / 40.47).toFixed(1)} സെന്റ്)`;
         if (unit === 'ചതുരശ്ര മീറ്റർ') h += ' ' + btn(Math.round(a));
         else if (unit === 'ഹെക്ടർ') h += ' ' + btn((a / 10000).toFixed(2));
         else if (unit === 'സെന്റ്') h += ' ' + btn((a / 40.47).toFixed(1));
@@ -1336,8 +1347,7 @@
         out.innerHTML = h; return;
       }
       const m = pathMeters(pathPts);
-      out.innerHTML = pathPts.length > 1 ? `${pathPts.length} പോയിന്റ് · ഏകദേശ നീളം ≈ ${m} മീറ്റർ ${btn(unit === 'കിലോമീറ്റർ' ? (m / 1000).toFixed(2) : m)}`
-        : (pathPts.length ? '1 പോയിന്റ് (തുടക്കം). അടുത്തതായി വളവ് / അവസാനം ചേർക്കുക.' : '');
+      out.innerHTML = lenLine(pathPts) + (pathPts.length > 1 ? ' ' + btn(unit === 'കിലോമീറ്റർ' ? (m / 1000).toFixed(2) : m) : '');
     }
     function addPathPoint() {
       if (!navigator.geolocation) return showToast('GPS ലഭ്യമല്ല.', true);
@@ -1382,11 +1392,11 @@
       document.getElementById('ipPts').innerHTML = ipPts.map((p, i) => `<span class="vx-pt" title="${escapeHtml(p)}">${i + 1}</span>`).join('');
       const out = document.getElementById('ipLen');
       if (ipMode === 'area') {
-        if (ipPts.length < 3) { out.textContent = ipPts.length ? ipPts.length + ' പോയിന്റ്. കുറഞ്ഞത് 3 മൂല വേണം.' : ''; return; }
+        if (ipPts.length < 3) { out.innerHTML = lenArea(ipPts) + (ipPts.length ? ipPts.length + ' പോയിന്റ്. കുറഞ്ഞത് 3 മൂല വേണം.' : ''); return; }
         const a = pathArea(ipPts), c = (a / 40.47).toFixed(1);
-        out.innerHTML = `${ipPts.length} മൂല · വിസ്തീർണം ≈ ${Math.round(a)} ചതുരശ്ര മീറ്റർ (${c} സെന്റ്) <button type="button" class="vx-ph" onclick="document.getElementById('indArea').value=${c}">സെന്റായി ചേർക്കുക</button>`;
+        out.innerHTML = lenArea(ipPts) + `${ipPts.length} മൂല · വിസ്തീർണം ≈ ${Math.round(a)} ചതുരശ്ര മീറ്റർ (${c} സെന്റ്) <button type="button" class="vx-ph" onclick="document.getElementById('indArea').value=${c}">സെന്റായി ചേർക്കുക</button>`;
       } else {
-        out.textContent = ipPts.length > 1 ? `${ipPts.length} പോയിന്റ് · ഏകദേശ നീളം ≈ ${pathMeters(ipPts)} മീറ്റർ` : (ipPts.length ? '1 പോയിന്റ് (തുടക്കം). അടുത്തതായി വളവ് / അവസാനം ചേർക്കുക.' : '');
+        out.innerHTML = lenLine(ipPts);
       }
     }
     function ipAddPoint() {
@@ -2866,11 +2876,12 @@ function imRenderRow(w) {
   const f = PP[k].slots.filter(Boolean), out = document.getElementById('imM' + w), u = IND_MEASURED[w].u;
   let v = null, txt = '';
   if (area) {
-    if (f.length < 3) txt = f.length ? f.length + ' പോയിന്റ്. കുറഞ്ഞത് 3 മൂല വേണം.' : '';
-    else { const a = pathArea(f); txt = `വിസ്തീർണം ≈ ${Math.round(a)} ചതുരശ്ര മീറ്റർ (${(a / 10000).toFixed(2)} ha)`;
+    const pl = lenArea(f).replace(/<br>$/, '').replace(/<\/?b>/g, '');
+    if (f.length < 3) txt = (pl ? pl + ' · ' : '') + (f.length ? f.length + ' പോയിന്റ്. കുറഞ്ഞത് 3 മൂല വേണം.' : '');
+    else { const a = pathArea(f); txt = (pl ? pl + ' · ' : '') + `വിസ്തീർണം ≈ ${Math.round(a)} ചതുരശ്ര മീറ്റർ (${(a / 10000).toFixed(2)} ha)`;
       if (u === 'ha') v = (a / 10000).toFixed(2);
       else if (u === 'm³') { const d = parseFloat(r.depth) || 0; if (d > 0) { v = Math.round(a * d); txt += ` · വ്യാപ്തം ≈ ${v} ഘന മീറ്റർ`; } else txt += ' · ആഴം നൽകുക'; } }
-  } else if (f.length > 1) { const m = pathMeters(f); txt = `ഏകദേശ നീളം ≈ ${m} മീറ്റർ`; v = u === 'km' ? (m / 1000).toFixed(2) : m; }
+  } else { const m = pathMeters(f); txt = 'കണക്കാക്കിയ നീളം: ' + pathMetersRaw(f).toFixed(1) + ' m'; if (f.length > 1) v = u === 'km' ? (m / 1000).toFixed(2) : m; }
   out.innerHTML = escapeHtml(txt) + (v !== null ? ` <button type="button" class="vx-ph" onclick="imUse(${w},'${v}')">അളവായി ചേർക്കുക</button>` : '');
   ppDraw(k);
 }
